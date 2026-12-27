@@ -1,11 +1,4 @@
 'use strict';
-const tactics=[
- {delay:.74,wind:.2,dodge:0,speed:.69,description:'Slow reactions and simple attacks'},
- {delay:.49,wind:.15,dodge:.1,speed:.84,description:'Closes gaps and uses specials'},
- {delay:.31,wind:.105,dodge:.23,speed:.93,description:'Dodges and attempts launchers'},
- {delay:.21,wind:.065,dodge:.35,speed:1,description:'Chases launches and spikes'},
- {delay:.13,wind:.035,dodge:.52,speed:1,description:'Fast counters and aerial pressure'}
-];
 function refreshSettings(){
  $('rank').textContent='Bot · '+levels[difficulty];
  try{localStorage.brawlSettings=JSON.stringify({map,difficulty})}catch{}

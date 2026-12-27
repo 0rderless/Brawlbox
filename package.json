@@ -1,0 +1,10 @@
+{
+  "name": "brawlbox",
+  "version": "5.0.0",
+  "private": true,
+  "engines": {"node": ">=24"},
+  "scripts": {
+    "start": "node server/game.cjs",
+    "test": "node tests/smoke.cjs && node tests/offline.cjs && node tests/update.cjs && node tests/server.cjs"
+  }
+}

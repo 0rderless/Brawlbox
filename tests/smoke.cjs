@@ -3,10 +3,10 @@ const fake=new Proxy({createLinearGradient:()=>({addColorStop(){}})},{get:(t,k)=
 const events={},windowMock={addEventListener:(type,fn)=>events[type]=fn,requestAnimationFrame:fn=>fn(),getComputedStyle:()=>({})};
 const els={},el=()=>({children:[],listeners:{},addEventListener(k,f){this.listeners[k]=f},replaceChildren(){this.children=[]},setAttribute(){},setPointerCapture(){},offsetWidth:60,offsetHeight:60,getBoundingClientRect(){return {left:0,top:0}},style:{setProperty(){}},className:"",classList:fake,append(...a){this.children.push(...a)},getContext:()=>fake})
 let document={getElementById:id=>els[id]??=el(),createElement:el,querySelectorAll:()=>[]}
-vm.runInNewContext(['core','art','controls','combat','setup','scene'].map(n=>require('fs').readFileSync('src/'+n+'.js','utf8')).join('\n')+`
-assert.equal($('cards').children.length,6);
+vm.runInNewContext(['data','core','league','art','controls','combat','setup','scene'].map(n=>require('fs').readFileSync('src/'+n+'.js','utf8')).join('\n')+`
+assert.equal($('cards').children.length,10);
 assert.equal($('cards').children[5].children[1],'ONTRO');
-assert(ontro.src.endsWith('ontro.webp?v=4.1'));
+assert(ontro.src.endsWith('ontro.webp?v=5.0'));
 $('cards').children[5].onclick();
 assert.equal(choice,5);assert($('gear').textContent.includes('Dual pistols'));
 function run(n){for(let i=0;i<n&&!paused;i++)step(1/120);render(1)}
@@ -23,7 +23,7 @@ start('train');request('throw');run(45);assert(b.percent===11);run(430);assert(!
 start('train');request('jump');run(10);request('dodge');run(3);request('special');run(2);assert(p.move.signature&&p.hover>0)
 start('train');request('jump');run(16);request('special');run(5);assert(!p.air&&p.vy<0)
 start('train');p.x=55;for(let n=0;n<3;n++){request('light');run(41)}assert(best===3)
-start('duel');b.lives=1;b.x=600;run(1);assert(over&&paused)
+start('duel');b.lives=1;b.x=600;run(1);assert(over&&ending>0);result();assert(paused)
 for(map=0;map<maps.length;map++){
  resize();assert(pads.length===1+maps[map].ledges.length);
  assert(pads.length>=6);
@@ -59,10 +59,10 @@ for(const setting of [false,true]){
    assert(b.vy<0&&notice==='BOUNCE','floor bounce');
    drill=0;start('train');p.x=150;b.x=210;p.y=b.y=-112;
    request('spike');run(18);assert(b.y> -112&&b.vy>0,'platform spike');
-   start('train');flick(52,3);run(4);assert(choice===5?p.move.signature:p.toss,'throw or crossfire');
+   start('train');flick(52,3);run(4);assert([5,7].includes(choice)?p.move.signature:p.toss,'throw or crossfire');
  }
 }
-console.log('All six loadouts passed swipe, chase, bounce, platform and KO tests with Assist on and off')
+console.log('All ten loadouts passed swipe, chase, bounce, platform and KO tests with Assist on and off')
 $('menu').onclick();
 choice=0;$('duel').onclick();assert(!mode&&!$('picker').hidden);assert.equal($('options').children.length,8);
 $('back').onclick();assert(!mode&&!$('home').hidden);
@@ -73,8 +73,8 @@ $('train').onclick();$('options').children[3].onclick();assert.equal(mode,'train
 $('menu').onclick();
 $('rank').onclick();assert.equal($('options').children.length,5);
 $('options').children[4].onclick();assert.equal(difficulty,4);
-choice=5;drill=0;map=2;resize();start('train');request('light');run(24);assert.equal(b.percent,7);
-start('train');p.x=-203;request('special');run(22);assert(b.percent>0&&p.move.gun&&p.move.fired);
+choice=5;drill=0;map=2;resize();start('train');p.x=-46;request('light');run(24);assert.equal(b.percent,8);
+start('train');p.x=-87;request('special');run(22);assert(b.percent>0&&p.move.signature&&p.move.pulse>=0);
 start('train');p.x=-210;request('light');run(18);assert.equal(b.percent,0);
 start('train');request('jump');run(30);assert(p.vy<0&&p.jumps===2);
 request('jump');run(20);assert(p.jumps===1&&p.vy<0);
@@ -131,6 +131,48 @@ events.touchcancel(finger('touchcancel',9,200,167));
 assert(!dragging&&currentLayout().attack[0]<.4);
 $('cancelHud').onclick();
 assert(currentLayout().attack[0]>.5);
-console.log('Six cards, Ontro selection and touch dragging of all eight HUD elements passed');
+console.log('Ten cards, Ontro selection and touch dragging of all eight HUD elements passed');
 console.log('Passed selection, Ontro range, aerial movement, HUD dragging, saving, rotation, cancel and reset')
+choice=0;difficulty=1;map=0;resize();assist=true;drill=0;
+for(const [format,rounds] of [['arcade',5],['cup',3],['survival',4]]){
+ start(format);
+ const seen=new Set();
+ for(let j=0;j<rounds;j++){
+   assert(!seen.has(b.i));seen.add(b.i);
+   p.percent=25;
+   b.lives=1;b.x=600;run(1);assert(over&&ending);
+   result();
+   if(j<rounds-1){
+     assert(series.next);$('resume').onclick();
+     assert.equal(p.percent,format==='survival'?25:0)
+   }else if(format!=='survival')assert(!series.next)
+ }
+ goHome()
+}
+assert(profile.played>=12&&profile.history.length>=12&&profile.coins>=200);
+accountDesk();closeDesk();
+for(const format of ['team','ffa']){
+ start(format);assert(units.length===4);
+ assert.equal(opponents(p).length,format==='team'?2:3);
+ for(const u of opponents(p)){u.lives=1;knockout(u)}
+ assert(over&&won);result();goHome()
+}
+for(choice=0;choice<10;choice++){
+ start('train');p.x=50;request('special',1);run(18);
+ assert(p.move.signature&&p.move.charged===1&&b.percent>0);
+ const first=b.percent;
+ run(98);assert(b.percent>first||choice===3,'follow through '+choice);
+ start('train');p.x=50;p.energy=100;request('ultimate');run(36);
+ assert.equal(p.energy,0);assert.equal(b.percent,ultimates[choice][2])
+}
+for(choice of [6,9]){
+ start('team');p.x=0;
+ for(const u of units.slice(1)){u.think=9;u.x=u.slot===1?48:-48}
+ request('special');run(16);assert(units[1].percent>0&&units[3].percent>0&&!units[2].percent)
+}
+choice=0;start('train');p.x=60;p.face=1;b.face=-1;b.parry=.09;b.inv=.2;
+request('light');run(10);assert(p.stun>0&&b.counter>0&&!b.percent);
+start('train');p.x=60;b.move={wind:.06,t:0,reach:90,end:.3,angle:0,power:8};
+request('light');run(10);assert(!p.move&&!b.move&&!p.percent&&!b.percent);
+console.log('Passed arcade, tournament, survival, team, FFA, rewards, charged specials, ultimates, parry and clash')
 `,{window:windowMock,events,Image:class {naturalWidth=1619;width=1672;height=941},fake,document,assert,console,innerWidth:844,innerHeight:390,devicePixelRatio:2,requestAnimationFrame(){},onresize:null,onpointerup:null,onpointerdown:null,onpointermove:null,onpointercancel:null,onkeydown:null,onkeyup:null,onblur:null})

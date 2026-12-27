@@ -1,5 +1,30 @@
 'use strict';
+function dagger(a){
+ line(ink,9,-17,0,10,0);line('#eeb454',5,-15,0,9,0);
+ poly(ink,2,0,14,-11,57,0,14,11);
+ poly('#eeeaff',6,0,15,-7,51,0,15,7);
+ poly(a,10,0,49,0,15,6);
+ line('#ffbe55',5,5,-11,5,11)
+}
 function weapon(i,a){
+ if(i===6){
+   c.save();c.translate(19,-30);dagger(a);c.restore();return
+ }
+ if(i===9){
+   c.save();c.translate(19,-30);line(ink,10,-23,0,84,0);line('#f5c669',5,-23,0,84,0);
+   for(let j=0;j<8;j++){c.save();c.translate(80,0);c.rotate(j*tau/8);poly(ink,-9,-8,0,-26,9,-8);poly(i===6?a:'#ffe280',-6,-9,0,-21,6,-9);c.restore()}
+   oval(ink,80,0,15);oval(i===6?'#9aff83':'#50ecff',80,0,10);oval('#fff',77,-3,4);c.restore();return
+ }
+ if(i===8){
+   c.save();c.translate(19,-30);
+   line(ink,10,-19,0,8,0);
+   poly(ink,-2,-7,52,-6,73,-14,95,-36,89,-11,73,5,54,12,-2,8);
+   poly('#d9faff',3,-4,55,-3,74,-11,89,-27,84,-12,70,1,54,8,2,5);
+   poly('#61aed1',7,1,54,1,78,-10,69,-2,53,6,7,4);
+   line(ink,10,-19,2,-17,13,0,18,11,10,7,-13);
+   line('#fcbc3e',5,-19,2,-17,13,0,18,11,10,7,-13);oval('#ffde78',-17,0,6);
+   c.restore();return
+ }
  let white='#fff4da';
  c.save();c.translate(19,-30);
  if(i===0){poly(ink,-12,5,63,5,79,-10,0,-7);poly(white,5,2,62,2,73,-7,5,-4);line(a,3,6,-4,70,-6);box('#ffc366',4,-11,5,21)}
@@ -20,7 +45,25 @@ const frames=[
  [[0,170,164,166],[170,170,151,166],[332,170,161,166],[508,170,156,166],[678,170,166,166]],
  [[0,341,164,167],[170,341,153,167],[324,341,168,167],[493,341,175,167],[669,341,181,167]]
 ];
+const extraSheets=['wave','wave-more','charge','classic-more','ontro-more'].map(name=>{
+ const img=new Image();img.src='art/'+name+'.webp?v=5.0';return img
+});
 function pose(i,row,x,y,h){
+ if(i>=6||row>=6){
+   // Frames 6–8 are victory, landing and wind-up respectively.
+   const agent=i===5, newcomer=i>=6;
+   const [sheetIndex,band]=newcomer?[[0,0],[0,1],[0,2],[1,0],[2,2],[1,1],[1,2],[2,0],[2,1]][row]:[agent?4:3,row-6];
+   const sheet=extraSheets[sheetIndex];
+   if(!sheet.naturalWidth)return;
+   const col=newcomer?[0,2,3,4][i-6]:agent?band%3:i;
+   const sx=col*sheet.naturalWidth/(agent?3:5),width=sheet.naturalWidth/(agent?3:5);
+   const bounds=[[0,165,320,480],[0,121,232,360],[0,112,234,360],[0,127,241,360],[0,200,400]][sheetIndex];
+   const unit=sheet.naturalWidth/(sheetIndex===0?800:600);
+   const r=agent?Math.floor(band/3):band;
+   const sy=bounds[r]*unit, height=Math.min(sheet.height-sy,(bounds[r+1]-bounds[r])*unit);
+   if(height>0)c.drawImage(sheet,sx,sy,width,height,x-h*width/height/2,y-h,h*width/height,h);
+   return
+ }
  if(i===5){
    if(!ontro.naturalWidth)return;
    const [sx,sy,w,v]=[[27,0,191,257],[251,2,247,252],[518,3,258,254],
@@ -40,7 +83,13 @@ function portrait(i){
  c.clearRect(0,0,v.width,v.height);
  oval('#ffffff2b',157,165,130);
  oval('#08163388',165,268,114,12);
+ if(typeof profile!=='undefined'&&profile.skins[i])c.filter='hue-rotate('+profile.skins[i]+'deg) saturate(1.3)';
  pose(i,0,155,276,268);
+ if(i===6||i===8){
+   c.save();c.translate(219,181);c.rotate(-1.08);c.scale(1.75,1.75);c.translate(-19,30);weapon(i,roster[i][1]);c.restore();
+   if(i===6){c.save();c.translate(99,181);c.rotate(-2.08);c.scale(1.8,1.8);dagger(roster[i][1]);c.restore()}
+ }
+ c.filter='none';
  c=ctx;
 }
 roster.forEach(([name,a],i)=>{
@@ -53,15 +102,16 @@ roster.forEach(([name,a],i)=>{
  el.onclick=()=>select(i);
 });
 function ready(){
- const ok=heroes.naturalWidth&&motion.naturalWidth&&ontro.naturalWidth;
+ const ok=heroes.naturalWidth&&motion.naturalWidth&&ontro.naturalWidth&&extraSheets.every(img=>img.naturalWidth);
  $('train').disabled=$('duel').disabled=!ok;
  roster.forEach((_,i)=>{
-   if((i===5?ontro:heroes).naturalWidth)portrait(i)
+   if((i>=6?extraSheets[0]:i===5?ontro:heroes).naturalWidth)portrait(i)
  });
 }
 heroes.onload=motion.onload=ontro.onload=ready;
 heroes.onerror=motion.onerror=ontro.onerror=()=>{$('gear').textContent='Fighter art failed to load. Reload to retry.'};
-ontro.src='art/ontro.webp?v=4.1';
+for(const img of extraSheets){img.onload=ready;img.onerror=heroes.onerror}
+ontro.src='art/ontro.webp?v=5.0';
 heroes.src='art/heroes.webp';
 motion.src='art/motion.webp';
 ready();
@@ -148,15 +198,33 @@ function fighter(f){
  }
  const run=Math.abs(vx)>92,phase=(clock*7)%1;
  const active=m&&m.t>=m.wind&&m.t<m.wind+.15;
- const row=f.stun?5:active?2:!f.ground?3:f.dash?1:run?(phase<.5?1:4):0;
+ const row=f.entrance>.64?6:f.entrance>.35?8:f.victory?6:f.stun?5:active?2:f.charge||m&&m.t<m.wind?8:f.landing>0?7:!f.ground?3:f.dash?1:run?(phase<.5?1:4):0;
  const bob=run&&f.ground?-Math.abs(Math.sin(phase*Math.PI))*6:0;
- const size=[97,98,95,101,96,102][i];
+ const size=[97,98,95,101,96,102,99,101,97,102][i];
  c.translate(0,bob);
  if(f.dash)c.globalAlpha=.64;
+ const spin=m?.signature&&[6,9].includes(i)&&m.t>=m.wind;
+ if(spin){
+   const rotation=(m.t-m.wind)*tau*4;
+   c.scale(Math.cos(rotation),1)
+ }
  if(f.stun)c.rotate(clamp(-f.vx*face/1950,-.6,.6));
  if(f.hold||m&&!active&&m.t<m.wind)c.rotate(-.12);
- pose(i,row,0,0,size+(row===0?Math.sin(clock*4)*1.25:0));
- if(i!==5&&!f.stun&&!f.toss){
+ if(f.skin)c.filter='hue-rotate('+f.skin+'deg) saturate(1.3)';
+ pose(i,row,0,0,size*(row===7?.82:1)+(row===0?Math.sin(clock*4)*1.25:0));
+ c.filter='none';
+ if(f.trim){
+   c.shadowColor=f.trim;c.shadowBlur=12;
+   if([5,7].includes(i)){
+     c.strokeStyle=f.trim;c.lineWidth=3;
+     for(const x of [-26,27]){c.beginPath();c.arc(x,-44,13,0,tau);c.stroke()}
+   }
+ }
+ if(i===6&&!f.stun&&!f.toss&&row!==6){
+   c.save();c.translate(-18,-36);c.rotate(spin?Math.PI:-2.28);
+   dagger(f.trim||a);c.restore()
+ }
+ if(![5,7].includes(i)&&!f.stun&&!f.toss&&row!==6){
    // Pivot the weapon around the extended fist throughout wind-up and follow-through.
    let angle=run?-.38:-.82+Math.sin(clock*4)*.06;
    if(f.hold)angle=-1.9;
@@ -166,9 +234,9 @@ function fighter(f){
    }
    const handX=active?39:row===3?28:run?32:30;
    const handY=row===3?-81:active?-48:-39;
-   c.translate(handX,handY);c.rotate(angle);
+   c.translate(handX,handY);c.rotate(spin?0:angle);
    c.scale(i===4?.8:.92,.92);
-   c.translate(-19,30);weapon(i,a);
+   c.translate(-19,30);weapon(i,f.trim||a);
    oval(ink,19,-30,8);oval(a,19,-30,5);
  }
  c.restore()
