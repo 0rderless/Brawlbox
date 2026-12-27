@@ -1,6 +1,14 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#081c41">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Brawlbox">
+<link rel="apple-touch-icon" sizes="180x180" href="./art/icon-180.png">
+<link rel="icon" type="image/png" href="./art/icon-192.png">
+<link rel="manifest" href="./app.webmanifest">
 <title>Brawlbox • Skyfall</title>
 <link rel="stylesheet" href="style.css">
 <canvas id="game"></canvas>
@@ -14,12 +22,19 @@
 <div id="play" hidden>
 <div id="hud"><div class="stat" id="left"></div><button id="pause" aria-label="Pause">Ⅱ</button><button id="reset">Reset</button><div class="stat" id="right"></div></div>
 <div id="readout"></div>
-<div id="touch"><button id="jump">Jump</button><button id="attack">Attack</button><button id="special">Special</button><button id="dodge">Dodge</button></div>
+<button id="drill">Drill · Free</button>
+<div id="callout"></div>
+<div id="touch"><button id="jump">Jump</button><button id="attack" aria-label="Tap to attack, swipe up to launch, down to spike or sideways to throw">Attack</button><button id="special">Special</button><button id="dodge">Dodge</button></div>
 </div>
-<section hidden id="panel"><h2 id="title"></h2><p id="help"></p><button class="assist"></button><div class="row"><button id="menu">Fighters</button><button class="gold" id="resume">Resume</button></div></section>
+<section hidden id="panel"><h2 id="title"></h2><p id="help"></p><button id="sound">Sound ON</button><button class="assist"></button><div class="row"><button id="menu">Fighters</button><button class="gold" id="resume">Resume</button></div></section>
 <script src="src/core.js"></script>
 <script src="src/art.js"></script>
 <script src="src/controls.js"></script>
 <script src="src/combat.js"></script>
 <script src="src/scene.js"></script>
+<script>
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+ navigator.serviceWorker.register('./sw.js').catch(console.warn);
+}
+</script>
 </html>

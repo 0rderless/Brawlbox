@@ -25,4 +25,29 @@ for(map=0;map<3;map++){
  }
 }
 console.log('Combat and control checks passed')
+function flick(x,y){
+ const base={pointerId:71,target:{id:'attack',classList:fake},clientX:700,clientY:315};
+ onpointerdown(base);
+ const end={...base,clientX:base.clientX+x,clientY:base.clientY+y};
+ onpointermove(end);
+ onpointerup(end)
+}
+map=0;resize();
+for(const setting of [false,true]){
+ assist=setting;
+ for(choice=0;choice<5;choice++){
+   drill=1;start('train');flick(4,-35);run(14);
+   assert(b.vy< -500&&p.move.hit&&!p.toss,'launcher');
+   request('jump');run(12);assert(p.y<0&&!p.move,'chase');
+   drill=2;start('train');run(50);assert(b.waiting&&b.y===0);
+   flick(0,26);run(16);assert(b.vy>700&&b.y>0,'spike');
+   run(40);assert(b.waiting&&notice.includes('KO'),'offstage KO');
+   drill=1;start('train');flick(0,38);run(14);
+   assert(b.vy<0&&notice==='BOUNCE','floor bounce');
+   drill=0;start('train');p.x=150;b.x=210;p.y=b.y=-112;
+   request('spike');run(18);assert(b.y> -112&&b.vy>0,'platform spike');
+   start('train');flick(52,3);run(4);assert(p.toss,'throw');
+ }
+}
+console.log('All five loadouts passed swipe, chase, bounce, platform and KO tests with Assist on and off')
 `,{window:fake,Image:class {naturalWidth=1619;width=1672;height=941},fake,document,assert,console,innerWidth:844,innerHeight:390,devicePixelRatio:2,requestAnimationFrame(){},onresize:null,onpointerup:null,onpointerdown:null,onpointermove:null,onpointercancel:null,onkeydown:null,onkeyup:null,onblur:null})

@@ -17,7 +17,9 @@ Landscape gives the largest view on a phone. Select a fighter, tap Stage or Bot 
 | Drop through a ledge | Drag down | S |
 | Light combo | Tap Attack three times | J |
 | Heavy attack | Hold Attack for at least 0.32 seconds | Hold J |
-| Weapon throw | Swipe from Attack | I |
+| Launcher | Swipe up from Attack, then Jump to follow | U, then Space |
+| Spike | Swipe down from Attack | O |
+| Weapon throw | Swipe sideways from Attack | I |
 | Signature move | Special | K |
 | Aerial recovery or dive | Special or down + Special in air | K or S + K |
 | Dash or dodge | Dodge | L |
@@ -38,3 +40,13 @@ Summit, Dusk and Skybridge share the same environment with different platform la
 ## Checks
 
 Run `node tests/smoke.cjs` from the repository root. The test simulates gameplay with mocked drawing and input surfaces. The arena preview replays drawing commands without HUD elements and is illustrative.
+
+## Vertical attacks and training
+
+Choose Training and tap Drill to cycle between Free, Launch and Spike. Launch sets a target within reach for juggling. Spike holds a target just off the edge and resets after each knockout. Downward spikes pass through upper ledges and bounce off solid ground. The training combo record and sound setting are saved locally.
+
+## Home Screen
+
+The game includes a Kai Home Screen icon, a standalone manifest and an offline cache. Serve it over HTTPS. Open the game in Safari, choose Share → Add to Home Screen, enable Open as Web App and tap Add. Allow the first online load to complete before going offline.
+
+Run `node tests/offline.cjs` to check the manifest and simulate cached launches.

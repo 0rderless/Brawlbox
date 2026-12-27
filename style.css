@@ -71,3 +71,15 @@ button:not(.gold){background-color:#0b2247}
  #home .row{gap:8px}
 }
 @media(max-width:450px){#home .row button{font-size:11px;padding:0 9px}}
+#touch #attack{bottom:calc(var(--u)*.18)}
+#attack::before,#attack::after{display:block;line-height:1}
+#attack::before{content:'↑'}
+#attack::after{content:'↓'}
+#drill{position:fixed;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));font-size:12px;min-height:36px;padding:0 12px}
+#callout{position:fixed;top:calc(max(8px,env(safe-area-inset-top)) + 78px);left:50%;transform:translateX(-50%);white-space:nowrap;color:#fff9c3;background:#09234de6;border-radius:8px;padding:4px 10px;font:italic 900 clamp(12px,2vh,18px) system-ui;pointer-events:none}
+#callout:empty{display:none}
+#sound{min-height:34px}
+#panel{overflow-y:auto;touch-action:pan-y}
+@media(max-width:640px){#drill{top:calc(max(8px,env(safe-area-inset-top)) + 65px);font-size:10px;padding:0 7px}}
+@media(orientation:portrait){#drill{top:calc(max(8px,env(safe-area-inset-top)) + 110px)}#callout{top:28%}}
+@media(max-height:420px){#panel{gap:6px}#help{font-size:11px;line-height:1.3}}

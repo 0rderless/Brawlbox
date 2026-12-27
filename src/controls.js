@@ -5,31 +5,66 @@ function sync(){document.querySelectorAll('.assist').forEach(el=>{el.innerText='
 sync()
 const keys=new Set(),pointers=new Map();
 let stick=null,ax=0,ay=0,ac;
+let drill=0, muted=false, record=0, notice='', noticeEnd=0;
+const drills=['Free','Launch','Spike'];
+try{
+ muted=localStorage.brawlMuted==='true';
+ record=Number(localStorage.brawlBest)||0;
+}catch{}
+function audioLabel(){ $('sound').textContent=muted?'Sound OFF':'Sound ON' }
+audioLabel();
+$('sound').onclick=()=>{
+ muted=!muted;
+ audioLabel();
+ try{localStorage.brawlMuted=muted}catch{}
+ tone(520);
+};
+function announce(text,seconds=.62){
+ notice=text;
+ noticeEnd=clock+seconds;
+}
+function trainingSetup(){
+ $('drill').textContent='Drill · '+drills[drill];
+ if(drill===1){
+   p.x=36;b.x=110;
+   announce('Swipe Attack ↑ then tap Jump',2.3)
+ }else if(drill===2){
+   p.x=326;b.x=391;b.ground=false;
+   b.waiting=true;
+   announce('Swipe Attack ↓ at the edge',2.3)
+ }else announce('Attack ↑ launch   ↓ spike   ↔ throw',2.7);
+}
+$('drill').onclick=()=>{
+ drill=(drill+1)%drills.length;
+ start('train')
+};
 function tone(hz,d=.08){
- if(!ac)return;let o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;
+ if(!ac||muted)return;let o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;
  o.type='triangle';o.frequency.value=hz;o.frequency.exponentialRampToValueAtTime(hz*.3,t+d);g.gain.value=.095;g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(t+d)
 }
 function spawn(i,x,dummy=false,lives=3){
  return {i,x,y:0,dummy,lives,face:x>0?-1:1,vx:0,vy:0,ground:true,jumps:2,air:true,percent:0,stun:0,flash:0,chain:0,last:-9,cool:0,dash:0,inv:0,drop:0,think:0,grace:0}
 }
 function clear(){
- stick=null;keys.clear();pointers.clear();ax=ay=0;
+ stick=null;$('attack').textContent='Attack';keys.clear();pointers.clear();ax=ay=0;
  document.querySelectorAll('.held').forEach(e=>e.classList.remove('held'));
  if(p)p.hold=p.queue=null
 }
 function start(m){
  try{ac??=new AudioContext();ac.resume()}catch{}
- clear();camera=1;mode=m;paused=over=false;hits=best=damage=freeze=shake=0;fx=[];
+ clear();noticeEnd=0;camera=1;mode=m;paused=over=false;hits=best=damage=freeze=shake=0;fx=[];
  p=spawn(choice,-114);b=spawn((choice+1+Math.floor(Math.random()*4))%5,114,m==='train');
  $('home').hidden=$('panel').hidden=true;$('play').hidden=false;$('reset').hidden=!b.dummy;
+ $('drill').hidden=!b.dummy;
+ if(b.dummy)trainingSetup();
  $('left').style.setProperty('--tone',roster[choice][1]);$('right').style.setProperty('--tone',b.dummy?'#ff8d55':roster[b.i][1]);tone(640)
 }
 function panel(label){
  paused=true;clear();$('panel').hidden=false;$('title').textContent=label;
- $('help').innerHTML=over?'Three stocks • '+maps[map].name:'Drag the left half to move. Flick up to jump with Assist, or down to drop through a platform. Tap Attack for combos or hold for a heavy hit. Swipe Attack to throw. Walk over your weapon to retrieve it. Air Special recovers, or dive with Down + Special.<br><br>Air dodge in place, then tap Special for a grounded move in midair. Assist aims, closes short gaps and helps you recover.<br><br>WASD / arrows · Space jump · J attack · K special · L dodge · I throw · Esc pause';
+ $('help').innerHTML=over?'Three stocks • '+maps[map].name:'Drag the left half to move. Flick up to jump with Assist, or down to drop through a platform. Tap Attack for combos or hold for a heavy hit. Swipe Attack ↑ to launch, ↓ to spike or sideways to throw. Jump after a launcher to chase. Air Special recovers, or dive with Down + Special.<br><br>Dodge in place in the air, then tap Special for a grounded move.<br><br>WASD / arrows · Space jump · J attack · U launch · O spike · K special · L dodge · I throw · Esc pause';
  $('resume').textContent=over?'Rematch':mode?'Resume':'Got it'
 }
-$('train').onclick=()=>start('train');$('duel').onclick=()=>start('duel');$('reset').onclick=()=>start('train');
+$('train').onclick=()=>{drill=0;start('train')};$('duel').onclick=()=>start('duel');$('reset').onclick=()=>start('train');
 $('tips').onclick=()=>panel('Controls');$('pause').onclick=()=>panel('Paused');
 $('menu').onclick=()=>{clear();mode='';over=paused=false;$('panel').hidden=$('play').hidden=true;$('home').hidden=false};
 $('resume').onclick=()=>{if(over)return start(mode);paused=false;$('panel').hidden=true};
@@ -52,16 +87,35 @@ onpointerdown=e=>{
  pointers.set(e.pointerId,k);e.target.classList.add('held');request(k);if(k==='attack'&&p.hold)p.hold.from=[e.clientX,e.clientY]
  }else if(e.target===game&&e.clientX<W*.5&&!stick)stick={x:e.clientX,y:e.clientY,id:e.pointerId}
 };
-onpointermove=e=>{if(stick?.id===e.pointerId)drag(e)};
+function gesture(e){
+ const from=p?.hold?.from;
+ if(!from)return '';
+ const dx=e.clientX-from[0],dy=e.clientY-from[1];
+ // Allow a downward flick even on short screens near the home indicator.
+ if(Math.abs(dy)>=22&&Math.abs(dy)>Math.abs(dx))return dy<0?'launch':'spike';
+ return Math.abs(dx)>=32&&!p.toss?'throw':'';
+}
+onpointermove=e=>{
+ if(stick?.id===e.pointerId)drag(e);
+ if(pointers.get(e.pointerId)==='attack'&&p.hold){
+   p.hold.swipe=gesture(e);
+   $('attack').textContent=({launch:'Launch',spike:'Spike',throw:'Throw'})[p.hold.swipe]||'Attack'
+ }
+};
 onpointerup=onpointercancel=e=>{
  if(stick?.id===e.pointerId){stick=null;ax=ay=0}
- let k=pointers.get(e.pointerId);if(k){pointers.delete(e.pointerId);$(k).classList.remove('held');
- if(e.type==='pointercancel'){if(k==='attack')p.hold=null;return}
- if(k==='attack'&&p?.hold?.from&&!p.toss&&Math.hypot(e.clientX-p.hold.from[0],e.clientY-p.hold.from[1])>38){
-    p.hold=null;request('throw')
- }else release(k)}
+ const k=pointers.get(e.pointerId);
+ if(!k)return;
+ pointers.delete(e.pointerId);
+ $(k).classList.remove('held');
+ if(k!=='attack')return;
+ $('attack').textContent='Attack';
+ if(e.type==='pointercancel'){p.hold=null;return}
+ const move=gesture(e)||p.hold?.swipe;
+ if(move){p.hold=null;request(move)}
+ else release(k);
 };
-const binds={Space:'jump',KeyW:'jump',ArrowUp:'jump',KeyJ:'attack',KeyI:'throw',KeyK:'special',KeyL:'dodge',ShiftLeft:'dodge'};
+const binds={Space:'jump',KeyW:'jump',ArrowUp:'jump',KeyJ:'attack',KeyU:'launch',KeyO:'spike',KeyI:'throw',KeyK:'special',KeyL:'dodge',ShiftLeft:'dodge'};
 onkeydown=e=>{
  if(!mode||e.repeat)return;
  if(e.code==='Space')e.preventDefault();
