@@ -123,7 +123,7 @@ function finishEditor(save){
    layouts=draft;
    try{localStorage.brawlHud=JSON.stringify(layouts)}catch{}
  }
- editing=false;dragging=null;
+ endDrag();editing=false;
  $('play').classList.remove('editing');
  $('editor').hidden=$('stickHandle').hidden=true;
  $('callout').hidden=false;
@@ -133,28 +133,66 @@ function finishEditor(save){
 }
 $('editHud').onclick=()=>openEditor(false);
 $('layout').onclick=()=>openEditor(true);
-$('restore').onclick=()=>{delete draft[orientationKey()];applyLayout()};
+$('restore').onclick=()=>{endDrag();delete draft[orientationKey()];applyLayout()};
 $('saveHud').onclick=()=>finishEditor(true);
 $('cancelHud').onclick=()=>finishEditor(false);
 $('flip').onclick=()=>$('editor').classList.toggle('bottom');
+// Track fingers on the window. A control can leave its original container
+// or lose pointer capture while it is changing from default to fixed positioning.
+function beginDrag(id,kind,key,point){
+ if(!editing||dragging)return;
+ const rect=$(id).getBoundingClientRect();
+ dragging={id,kind,key,dx:point.clientX-rect.left,dy:point.clientY-rect.top};
+ $(id).classList.add('moving')
+}
+function moveDrag(point){
+ if(!editing||!dragging)return;
+ const {id,dx:grabX,dy:grabY}=dragging;
+ const el=$(id);
+ const {x,y,dx,dy}=travel(el.offsetWidth,el.offsetHeight);
+ const group=draft[orientationKey()]??={};
+ group[id]=[clamp((point.clientX-grabX-x)/dx,0,1),clamp((point.clientY-grabY-y)/dy,0,1)];
+ applyLayout()
+}
+function endDrag(){
+ if(dragging)$(dragging.id).classList.remove('moving');
+ dragging=null
+}
+const activeTouch={capture:true,passive:false};
 for(const id of movable){
  const el=$(id);
+ el.addEventListener('touchstart',e=>{
+   if(!editing||!e.changedTouches.length)return;
+   if(e.cancelable)e.preventDefault();
+   // Some browsers send pointerdown before touchstart for the same finger.
+   if(dragging?.kind==='pointer'&&dragging.id===id)endDrag();
+   const finger=e.changedTouches[0];
+   beginDrag(id,'finger',finger.identifier,finger)
+ },activeTouch);
  el.addEventListener('pointerdown',e=>{
    if(!editing||dragging)return;
-   e.preventDefault();
-   const rect=el.getBoundingClientRect();
-   dragging={id,pointer:e.pointerId,dx:e.clientX-rect.left,dy:e.clientY-rect.top};
-   el.setPointerCapture(e.pointerId)
+   if(e.pointerType!=='touch')e.preventDefault();
+   beginDrag(id,'pointer',e.pointerId,e)
  });
- el.addEventListener('pointermove',e=>{
-   if(!editing||dragging?.pointer!==e.pointerId||dragging.id!==id)return;
-   const {x,y,dx,dy}=travel(el.offsetWidth,el.offsetHeight);
-   const group=draft[orientationKey()]??={};
-   group[id]=[clamp((e.clientX-dragging.dx-x)/dx,0,1),clamp((e.clientY-dragging.dy-y)/dy,0,1)];
-   applyLayout()
- });
- el.addEventListener('lostpointercapture',()=>{if(dragging?.id===id)dragging=null});
- el.addEventListener('click',e=>{if(editing)e.stopImmediatePropagation()},true);
+ el.addEventListener('click',e=>{
+   if(editing){e.preventDefault();e.stopImmediatePropagation()}
+ },true)
 }
-window.addEventListener('resize',()=>{dragging=null;clear();window.requestAnimationFrame(applyLayout)});
+function trackFinger(e){
+ if(dragging?.kind!=='finger')return;
+ const finger=Array.from(e.changedTouches).find(t=>t.identifier===dragging.key);
+ if(!finger)return;
+ if(e.cancelable)e.preventDefault();
+ if(e.type==='touchmove')moveDrag(finger);
+ else endDrag()
+}
+function trackPointer(e){
+ if(dragging?.kind!=='pointer'||dragging.key!==e.pointerId)return;
+ if(e.type==='pointermove')moveDrag(e);
+ else endDrag()
+}
+for(const type of ['touchmove','touchend','touchcancel'])window.addEventListener(type,trackFinger,activeTouch);
+for(const type of ['pointermove','pointerup','pointercancel'])window.addEventListener(type,trackPointer,true);
+window.addEventListener('blur',endDrag);
+window.addEventListener('resize',()=>{endDrag();clear();window.requestAnimationFrame(applyLayout)});
 window.requestAnimationFrame(applyLayout);

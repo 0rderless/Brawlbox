@@ -127,3 +127,14 @@ button:not(.gold){background-color:#0b2247}
  #readout:not(.placed){top:auto;bottom:max(10px,env(safe-area-inset-bottom))}
  #callout{top:auto;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 26px)}
 }
+
+#play #touch button.placed{position:fixed;right:auto;bottom:auto;transform:none}
+#play.editing :is(#stickHandle,#hud,#readout,#drill,#touch button){
+ touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;cursor:grab
+}
+#play.editing .moving{z-index:20;outline:3px solid #54ffca;cursor:grabbing}
+#editor{z-index:30}
+#build{position:absolute;left:max(9px,env(safe-area-inset-left));top:max(9px,env(safe-area-inset-top));font-size:10px;letter-spacing:1px;color:#effaff;background:#081e49bb;padding:4px 8px;border-radius:8px}
+#cards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));width:min(92vw,173vh,1040px)}
+#home #cards button{width:100%;min-width:0}
+@media(orientation:portrait){#cards{grid-template-columns:repeat(3,minmax(0,1fr));width:min(88vw,45vh)}}

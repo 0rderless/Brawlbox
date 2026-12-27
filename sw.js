@@ -1,13 +1,13 @@
 // Keep the game available after a successful online load.
 const prefix='brawlbox-skyfall-'+self.registration.scope;
-const cacheName=prefix+'-v3';
+const cacheName=prefix+'-v4.1';
 const assets=['./','./index.html','./style.css','./app.webmanifest',
   './src/update.js','./src/core.js','./src/controls.js','./src/art.js','./src/combat.js','./src/scene.js','./src/setup.js',
   './art/ontro.webp','./art/neon.webp','./art/frost.webp','./art/ember.webp','./art/crown.webp','./art/wild.webp',
   './art/sky.webp','./art/motion.webp','./art/heroes.webp',
   './art/icon-180.png','./art/icon-192.png','./art/icon-512.png'];
 self.addEventListener('install',event=>{
-  event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(assets)));
+  event.waitUntil(refresh('4.1').then(()=>self.skipWaiting()));
 });
 self.addEventListener('activate',event=>{
   event.waitUntil(caches.keys().then(keys=>Promise.all(
@@ -49,7 +49,8 @@ self.addEventListener('fetch',event=>{
     (request.referrer&&new URL(request.referrer).searchParams.has('bbRefresh'));
   event.respondWith((async()=>{
     const cache=await caches.open(cacheName);
-    if(refreshed){
+    // Pin this revision's scripts and sprites to the same installed release.
+    if(refreshed||url.searchParams.get('v')==='4.1'){
       const fresh=await cache.match(url.pathname);
       if(fresh)return fresh
     }

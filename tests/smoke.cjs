@@ -1,8 +1,14 @@
 const vm=require('vm'),assert=require('assert')
 const fake=new Proxy({createLinearGradient:()=>({addColorStop(){}})},{get:(t,k)=>t[k]||(()=>{})})
+const events={},windowMock={addEventListener:(type,fn)=>events[type]=fn,requestAnimationFrame:fn=>fn(),getComputedStyle:()=>({})};
 const els={},el=()=>({children:[],listeners:{},addEventListener(k,f){this.listeners[k]=f},replaceChildren(){this.children=[]},setAttribute(){},setPointerCapture(){},offsetWidth:60,offsetHeight:60,getBoundingClientRect(){return {left:0,top:0}},style:{setProperty(){}},className:"",classList:fake,append(...a){this.children.push(...a)},getContext:()=>fake})
 let document={getElementById:id=>els[id]??=el(),createElement:el,querySelectorAll:()=>[]}
 vm.runInNewContext(['core','art','controls','combat','setup','scene'].map(n=>require('fs').readFileSync('src/'+n+'.js','utf8')).join('\n')+`
+assert.equal($('cards').children.length,6);
+assert.equal($('cards').children[5].children[1],'ONTRO');
+assert(ontro.src.endsWith('ontro.webp?v=4.1'));
+$('cards').children[5].onclick();
+assert.equal(choice,5);assert($('gear').textContent.includes('Dual pistols'));
 function run(n){for(let i=0;i<n&&!paused;i++)step(1/120);render(1)}
 for(choice=0;choice<roster.length;choice++){
  start('train');p.x=60;request('attack');release('attack');run(22);assert(b.percent===roster[choice][5]);console.log(choice,b.percent);
@@ -81,8 +87,8 @@ $('menu').onclick();
 function reposition(id,x,y){
  const el=$(id);
  el.listeners.pointerdown({pointerId:13,clientX:6,clientY:6,preventDefault(){}});
- el.listeners.pointermove({pointerId:13,clientX:x,clientY:y});
- el.listeners.lostpointercapture()
+ events.pointermove({type:'pointermove',pointerId:13,clientX:x,clientY:y});
+ events.pointerup({type:'pointerup',pointerId:13})
 }
 $('layout').onclick();assert(editing&&paused);
 reposition('attack',380,310);reposition('stickHandle',180,201);
@@ -97,5 +103,34 @@ $('saveHud').onclick();assert(layouts.tall.jump&&layouts.wide.attack);
 innerWidth=844;innerHeight=390;resize();
 $('layout').onclick();$('restore').onclick();$('saveHud').onclick();
 assert(!currentLayout().attack&&!stickHome().fixed&&layouts.tall.jump);
+$('layout').onclick();
+function finger(type,identifier,x,y){
+ return {type,changedTouches:[{identifier,clientX:x,clientY:y}],cancelable:true,preventDefault(){this.prevented=true}}
+}
+for(const id of movable){
+ const el=$(id);
+ el.listeners.pointerdown({pointerId:10,pointerType:'touch',clientX:10,clientY:10});
+ const touch=finger('touchstart',3,10,10);
+ el.listeners.touchstart(touch);
+ assert(touch.prevented);
+ events.pointercancel({type:'pointercancel',pointerId:10});
+ events.touchmove(finger('touchmove',4,80,85));
+ assert(!currentLayout()[id]);
+ events.touchmove(finger('touchmove',3,480,168));
+ const moved=currentLayout()[id];
+ assert(moved&&moved[0]>.5&&moved[1]>.3);
+ events.touchend(finger('touchend',3,480,168));
+ assert(!dragging)
+}
+$('saveHud').onclick();
+assert(stickHome().fixed);
+$('layout').onclick();
+$('attack').listeners.touchstart(finger('touchstart',9,10,10));
+events.touchmove(finger('touchmove',9,200,167));
+events.touchcancel(finger('touchcancel',9,200,167));
+assert(!dragging&&currentLayout().attack[0]<.4);
+$('cancelHud').onclick();
+assert(currentLayout().attack[0]>.5);
+console.log('Six cards, Ontro selection and touch dragging of all eight HUD elements passed');
 console.log('Passed selection, Ontro range, aerial movement, HUD dragging, saving, rotation, cancel and reset')
-`,{window:fake,Image:class {naturalWidth=1619;width=1672;height=941},fake,document,assert,console,innerWidth:844,innerHeight:390,devicePixelRatio:2,requestAnimationFrame(){},onresize:null,onpointerup:null,onpointerdown:null,onpointermove:null,onpointercancel:null,onkeydown:null,onkeyup:null,onblur:null})
+`,{window:windowMock,events,Image:class {naturalWidth=1619;width=1672;height=941},fake,document,assert,console,innerWidth:844,innerHeight:390,devicePixelRatio:2,requestAnimationFrame(){},onresize:null,onpointerup:null,onpointerdown:null,onpointermove:null,onpointercancel:null,onkeydown:null,onkeyup:null,onblur:null})

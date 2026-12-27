@@ -9,21 +9,33 @@ for(const icon of [...manifest.icons,{src:'art/icon-180.png',sizes:'180x180'}]){
  assert.equal(bytes[25],2);
 }
 const handlers={},store=new Map();
-const self={registration:{scope},location:new URL(scope),clients:{claim(){}},
+const self={skipWaiting:async()=>{},registration:{scope},location:new URL(scope),clients:{claim(){}},
  addEventListener:(name,fn)=>handlers[name]=fn};
 const cache={
- addAll:assets=>assets.forEach(key=>{
-   const path=new URL(key,scope).pathname;
-   const file=key==='./'?'index.html':key;
-   store.set(path,fs.readFileSync(file));
- }),
+ put:(key,content)=>store.set(new URL(key,scope).pathname,content),
  match:key=>store.get(key)
 };
 const caches={open:async()=>cache,keys:async()=>[]};
-vm.runInNewContext(fs.readFileSync('sw.js','utf8'),{self,URL,caches,fetch:async()=>{throw Error('offline')}});
+let online=true;
+vm.runInNewContext(fs.readFileSync('sw.js','utf8'),{self,URL,caches,fetch:async path=>{
+ if(!online)throw Error('offline');
+ return new Response(fs.readFileSync(new URL(path).pathname.slice('/Brawlbox/'.length)))
+}});
 (async()=>{
  for(const key of ['install','activate'])await new Promise(resolve=>handlers[key]({waitUntil:resolve}));
- assert(store.size>=15);
+ online=false;
+ assert(store.size>=23);
+ const html=fs.readFileSync('index.html','utf8');
+ const scripts=Array.from(html.matchAll(/<script src="([^"]+)"/g),m=>m[1]);
+ assert.equal(scripts.length,7);
+ for(const asset of [...scripts,'style.css?v=4.1','art/ontro.webp?v=4.1']){
+   assert(asset.endsWith('?v=4.1'));
+   const url=new URL(asset,scope);
+   let result;
+   handlers.fetch({request:{method:'GET',url:url.href},respondWith:value=>result=value});
+   const bytes=await (await result).clone().arrayBuffer();
+   assert.deepEqual(Buffer.from(bytes),fs.readFileSync(asset.split('?')[0]))
+ }
  for(const [path,content] of store){
    let response;
    handlers.fetch({request:{method:'GET',url:new URL(path,scope).href},respondWith:value=>response=value});

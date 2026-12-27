@@ -46,6 +46,7 @@ function portrait(i){
 roster.forEach(([name,a],i)=>{
  const el=document.createElement('button'),v=document.createElement('canvas');
  v.width=320;v.height=290;
+ el.setAttribute('aria-label',name);
  el.style.setProperty('--c',a);
  el.append(v,name);
  $('cards').append(el);
@@ -54,11 +55,13 @@ roster.forEach(([name,a],i)=>{
 function ready(){
  const ok=heroes.naturalWidth&&motion.naturalWidth&&ontro.naturalWidth;
  $('train').disabled=$('duel').disabled=!ok;
- if(ok)roster.forEach((_,i)=>portrait(i));
+ roster.forEach((_,i)=>{
+   if((i===5?ontro:heroes).naturalWidth)portrait(i)
+ });
 }
 heroes.onload=motion.onload=ontro.onload=ready;
 heroes.onerror=motion.onerror=ontro.onerror=()=>{$('gear').textContent='Fighter art failed to load. Reload to retry.'};
-ontro.src='art/ontro.webp';
+ontro.src='art/ontro.webp?v=4.1';
 heroes.src='art/heroes.webp';
 motion.src='art/motion.webp';
 ready();
