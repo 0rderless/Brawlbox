@@ -10,7 +10,7 @@ An original two-thumb platform fighter. Play a three-stock match against the CPU
 
 Serve this directory with a static server (for example, `python3 -m http.server 8000`) and open the server in your browser. For GitHub Pages, use the root of main. Keep the art and src directories beside index.html.
 
-Landscape gives the largest view on a phone. Select a fighter, tap Map or Bot to select an arena or difficulty, then choose Training or Bot Duel. Increase the opponent's damage so strong hits launch them past the arena boundary.
+Landscape gives the largest view on a phone. Select a fighter, set the bot difficulty, then choose Play or Training and tap an illustrated arena to start. Increase the opponent's damage so strong hits launch them past the arena boundary.
 
 | Action | Touch | Keyboard |
 | --- | --- | --- |
@@ -40,7 +40,7 @@ Dodge in midair without moving, then attack immediately to use a grounded move. 
 
 ## Maps and opponents
 
-Summit, Dusk and Skybridge share the original valley. Neon Heights, Frostfall, Ember Forge, Sunken Crown and Wildspire have their own illustrated backgrounds and platform layouts. Map previews show the landing surfaces. Choose Rookie, Rival, Ace, Elite or Legend for single-player bot matches.
+Summit, Dusk and Skybridge share the original valley. Neon Heights, Frostfall, Ember Forge, Sunken Crown and Wildspire have their own illustrated backgrounds and platform layouts. Map previews show all six or seven landing surfaces, including the main floor. Choose Rookie, Rival, Ace, Elite or Legend for single-player bot matches.
 
 ## Movement and HUD
 
@@ -61,3 +61,7 @@ Choose Training and tap Drill to cycle between Free, Launch and Spike. Launch se
 The game includes a Kai Home Screen icon, a standalone manifest and an offline cache. Serve it over HTTPS. Open the game in Safari, choose Share → Add to Home Screen, enable Open as Web App and tap Add. Allow the first online load to complete before going offline.
 
 Run `node tests/offline.cjs` to check the manifest and simulate cached launches.
+
+## Force Update
+
+Tap Force Update on the fighter screen while online to refresh the latest published files and reload. This preserves local preferences, records and HUD layouts. The button cannot speed up a pending hosting deployment. Run `node tests/update.cjs` to simulate a successful update and a failed download.

@@ -23,8 +23,8 @@ const frames=[
 function pose(i,row,x,y,h){
  if(i===5){
    if(!ontro.naturalWidth)return;
-   const [sx,sy,w,v]=[[42,0,180,256],[263,7,235,246],[522,6,245,250],
-     [31,260,209,224],[282,260,198,257],[514,260,251,259]][row];
+   const [sx,sy,w,v]=[[27,0,191,257],[251,2,247,252],[518,3,258,254],
+     [18,259,213,228],[256,259,232,260],[513,260,255,260]][row];
    const k=ontro.naturalWidth/780;
    c.drawImage(ontro,sx*k,sy*k,w*k,v*k,x-h*w/v/2,y-h,h*w/v,h);
    return;

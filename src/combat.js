@@ -276,7 +276,8 @@ function step(dt){
  clock+=dt;update(p,b,dt);if(!paused)update(b,p,dt);
  // Ease framing to follow aerial fights and distant knockback.
  let high=Math.min(p.y,b.y),wide=Math.max(Math.abs(p.x),Math.abs(b.x));
- const target=Math.min(1.08,(Y-58)/(S*(132-high)),W/(2*S*(wide+75)));
+ const top=Math.max(132-high,-pads[0][2]+24);
+ const target=Math.min(1.06,(Y-54)/(S*top),W/(2*S*(wide+75)));
  camera+=(target-camera)*Math.min(1,dt*(camera>target?16:4));
  for(let q of fx){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=680*dt;q.t-=dt}
  fx=fx.filter(q=>q.t>0);shake=Math.max(0,shake-dt*48)

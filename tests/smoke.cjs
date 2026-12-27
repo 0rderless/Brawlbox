@@ -20,6 +20,13 @@ start('train');p.x=55;for(let n=0;n<3;n++){request('light');run(41)}assert(best=
 start('duel');b.lives=1;b.x=600;run(1);assert(over&&paused)
 for(map=0;map<maps.length;map++){
  resize();assert(pads.length===1+maps[map].ledges.length);
+ assert(pads.length>=6);
+ for(const [l,r,y] of pads){
+   start('train');
+   p.x=(l+r)/2;p.y=y-5;p.vy=275;p.ground=false;run(4);
+   assert(p.ground&&p.y===y,'platform landing '+map+' at '+y);
+   if(y<0){keys.add('KeyS');run(5);assert(p.y>y,'drop through');keys.clear()}
+ }
  for(difficulty=0;difficulty<levels.length;difficulty++){
    start('duel');run(7200);assert(Number.isFinite(p.x+b.y+camera))
  }
@@ -51,8 +58,13 @@ for(const setting of [false,true]){
 }
 console.log('All six loadouts passed swipe, chase, bounce, platform and KO tests with Assist on and off')
 $('menu').onclick();
-$('arena').onclick();assert.equal($('options').children.length,8);
-$('options').children[6].onclick();assert.equal(map,6);assert.equal(pads.length,4);
+choice=0;$('duel').onclick();assert(!mode&&!$('picker').hidden);assert.equal($('options').children.length,8);
+$('back').onclick();assert(!mode&&!$('home').hidden);
+$('duel').onclick();
+$('options').children[6].onclick();assert.equal(map,6);assert.equal(pads.length,6);
+assert.equal(mode,'duel');$('menu').onclick();
+$('train').onclick();$('options').children[3].onclick();assert.equal(mode,'train');assert(b.dummy&&map===3);
+$('menu').onclick();
 $('rank').onclick();assert.equal($('options').children.length,5);
 $('options').children[4].onclick();assert.equal(difficulty,4);
 choice=5;drill=0;map=2;resize();start('train');request('light');run(24);assert.equal(b.percent,7);

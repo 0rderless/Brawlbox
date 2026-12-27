@@ -7,7 +7,6 @@ const tactics=[
  {delay:.13,wind:.035,dodge:.52,speed:1,description:'Fast counters and aerial pressure'}
 ];
 function refreshSettings(){
- $('arena').textContent='Map · '+maps[map].name;
  $('rank').textContent='Bot · '+levels[difficulty];
  try{localStorage.brawlSettings=JSON.stringify({map,difficulty})}catch{}
 }
@@ -15,11 +14,11 @@ function closePicker(){
  $('picker').hidden=true;
  $('home').hidden=false
 }
-function showPicker(stages){
+function showPicker(stages,nextMode){
  const list=$('options');
  $('home').hidden=true;
  $('picker').hidden=false;
- $('pickTitle').textContent=stages?'Choose a map':'Bot difficulty';
+ $('pickTitle').textContent=stages?(nextMode==='train'?'Training · Choose a map':'Play · Choose a map'):'Bot difficulty';
  list.className=stages?'maps':'levels';
  list.replaceChildren();
  (stages?maps:levels).forEach((entry,i)=>{
@@ -39,7 +38,9 @@ function showPicker(stages){
        ledge.style.borderColor=entry.color||'#ffd469';
        preview.append(ledge);
      }
-     option.append(preview,entry.name)
+     const count=document.createElement('span');
+     count.textContent=entry.ledges.length+1+' platforms';
+     option.append(preview,entry.name,count)
    }else{
      const hint=document.createElement('span');
      hint.textContent=tactics[i].description;
@@ -48,12 +49,15 @@ function showPicker(stages){
    option.onclick=()=>{
      if(stages){map=i;resize()}else difficulty=i;
      refreshSettings();
-     closePicker()
+     closePicker();
+     if(stages){
+       drill=0;
+       start(nextMode)
+     }
    };
    list.append(option)
  })
 }
-$('arena').onclick=()=>showPicker(true);
 $('rank').onclick=()=>showPicker(false);
 $('back').onclick=closePicker;
 refreshSettings();

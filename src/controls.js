@@ -65,7 +65,7 @@ function panel(label){
  $('help').innerHTML=over?'Three stocks • '+maps[map].name:'Use the stick to move. Jump from the ground, then jump twice in the air. Push down to fast-fall. Tap Attack for combos or hold for a heavy hit. Swipe Attack ↑ to launch, ↓ to spike or sideways to throw (Ontro fires a burst). Jump after a launcher to chase. Air Special recovers, or dive with Down + Special.<br><br>Dodge in place in the air, then tap Special for a grounded move.<br><br>WASD / arrows · Space jump · J attack · U launch · O spike · K special · L dodge · I throw · Esc pause';
  $('resume').textContent=over?'Rematch':mode?'Resume':'Got it'
 }
-$('train').onclick=()=>{drill=0;start('train')};$('duel').onclick=()=>start('duel');$('reset').onclick=()=>start('train');
+$('train').onclick=()=>showPicker(true,'train');$('duel').onclick=()=>showPicker(true,'duel');$('reset').onclick=()=>start('train');
 $('tips').onclick=()=>panel('Controls');$('pause').onclick=()=>panel('Paused');
 $('menu').onclick=()=>{clear();mode='';over=paused=false;$('panel').hidden=$('play').hidden=true;$('home').hidden=false};
 $('resume').onclick=()=>{if(over)return start(mode);paused=false;$('panel').hidden=true};

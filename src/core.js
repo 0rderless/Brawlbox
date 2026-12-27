@@ -19,14 +19,14 @@ function line(color,w,...a){c.lineWidth=w;c.strokeStyle=color;c.beginPath();for(
 function gradient(y,z,...colors){let g=c.createLinearGradient(0,y,0,z);colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g}
 
 const maps = [
- {name:'Summit', ledges:[[-315,-144,-112],[144,315,-112]]},
- {name:'Dusk', ledges:[[-103,103,-117]]},
- {name:'Skybridge', ledges:[]},
- {name:'Neon Heights',art:'neon',color:'#ff65d6',ledges:[[-344,-194,-76],[-94,94,-171],[194,344,-76]]},
- {name:'Frostfall',art:'frost',color:'#8df7ff',ledges:[[-295,-77,-148],[50,285,-84]]},
- {name:'Ember Forge',art:'ember',color:'#ff9535',ledges:[[-344,-238,-140],[-130,130,-68],[238,344,-140]]},
- {name:'Sunken Crown',art:'crown',color:'#fadc6e',ledges:[[-240,-55,-79],[55,240,-79],[-85,85,-184]]},
- {name:'Wildspire',art:'wild',color:'#a2f174',ledges:[[-337,-158,-62],[-134,37,-115],[94,297,-166]]}
+ {name:'Summit', ledges:[[-325,-154,-112],[154,325,-112],[-70,70,-76],[-227,-68,-224],[68,227,-224]]},
+ {name:'Dusk', ledges:[[-365,-235,-83],[235,365,-83],[-105,105,-117],[-291,-151,-196],[151,291,-196],[-66,66,-244]]},
+ {name:'Skybridge', ledges:[[-375,-247,-128],[-198,-62,-128],[62,198,-128],[247,375,-128],[-174,-20,-239],[20,174,-239]]},
+ {name:'Neon Heights',art:'neon',color:'#ff65d6',ledges:[[-345,-200,-85],[200,345,-85],[-79,79,-142],[-350,-225,-208],[225,350,-208],[-58,58,-253]]},
+ {name:'Frostfall',art:'frost',color:'#8df7ff',ledges:[[-342,-195,-69],[-163,-25,-131],[25,163,-83],[195,342,-151],[-309,-167,-205],[10,159,-222]]},
+ {name:'Ember Forge',art:'ember',color:'#ff9535',ledges:[[-111,111,-101],[-360,-226,-93],[226,360,-93],[-246,-70,-224],[70,246,-224]]},
+ {name:'Sunken Crown',art:'crown',color:'#fadc6e',ledges:[[-240,-64,-91],[64,240,-91],[-375,-252,-190],[252,375,-190],[-82,82,-214]]},
+ {name:'Wildspire',art:'wild',color:'#a2f174',ledges:[[-354,-222,-74],[-180,-54,-123],[-9,122,-77],[174,326,-155],[-310,-177,-227],[-49,94,-220]]}
 ];
 let map=0, difficulty=0, pads, camera=1;
 const levels=['Rookie','Rival','Ace','Elite','Legend'];
@@ -61,7 +61,7 @@ function resize(){
  if(map===1)box(gradient(0,H,'#1b094dcb','#ea549198','#ff904184'),0,0,W,H);
  if(map===2)box(gradient(0,H,'#06236c99','#4e52bb40','#5132b872'),0,0,W,H);
  c=ctx;
- pads=[[-360,360,0],...maps[map].ledges];
+ pads=[...maps[map].ledges,[-360,360,0]].sort((a,b)=>a[2]-b[2]);
 }
 window.onresize=resize;
 sky.onload=resize;

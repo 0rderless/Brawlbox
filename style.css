@@ -110,3 +110,20 @@ button:not(.gold){background-color:#0b2247}
 .editing :is(#hud,#readout,#drill,#stickHandle,#touch button){outline:2px dashed #fff;pointer-events:auto;cursor:grab;opacity:1!important}
 .editing #hud *{pointer-events:none}
 .editing #hud{background:#1622429e;border-radius:8px}
+#duel{min-width:clamp(82px,15vw,160px)}
+#updateNote{position:absolute;bottom:max(8px,env(safe-area-inset-bottom));padding:5px 12px;border-radius:8px;background:#091431;color:#fff4bb;font-size:12px;z-index:3;pointer-events:none}
+#options.maps span{display:block;color:#a7ddff;font-size:clamp(9px,1.45vh,12px);font-weight:600}
+#picker .maps{width:min(88vw,136vh,1100px)}
+#picker h2{font-size:min(6.4vh,7.5vw,50px)}
+#options.maps button{padding-bottom:4px}
+@media(orientation:portrait){#picker .maps{width:min(92vw,49vh)}}
+@media(max-height:410px) and (orientation:landscape){
+ #picker{gap:1.7vh}
+ #picker .maps{width:min(90vw,128vh)}
+ #picker #back{min-height:33px}
+ #options.maps button{font-size:11px}
+}
+@media(orientation:landscape){
+ #readout:not(.placed){top:auto;bottom:max(10px,env(safe-area-inset-bottom))}
+ #callout{top:auto;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 26px)}
+}
