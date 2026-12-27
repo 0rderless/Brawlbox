@@ -1,0 +1,158 @@
+'use strict';
+function weapon(i,a){
+ let white='#fff4da';
+ c.save();c.translate(19,-30);
+ if(i===0){poly(ink,-12,5,63,5,79,-10,0,-7);poly(white,5,2,62,2,73,-7,5,-4);line(a,3,6,-4,70,-6);box('#ffc366',4,-11,5,21)}
+ if(i===1||i===2){box(ink,-34,-4,i===1?107:124,8);box('#f6b96b',-33,-2,102,3);
+ if(i===1){poly(ink,52,-10,83,-16,91,8,81,31,51,44,69,18);poly(a,58,-8,80,-12,87,7,78,28,58,39,74,17);poly(white,80,-10,87,7,78,28,58,39,74,25,84,6)}
+ else{poly(ink,67,0,80,-12,117,0,80,12);poly(white,74,0,81,-8,111,0,81,8);poly(a,73,0,105,0,81,6)}}
+ if(i===3){box(ink,-19,-6,80,12);box('#dd7050',-17,-2,65,4);box(ink,34,-26,36,52);box('#68507b',39,-21,26,42);for(let y of [-23,14])box(a,33,y,38,9);poly(a,55,-13,43,3,51,3,48,13,61,-4,54,-4)}
+ if(i===4){oval(ink,10,0,17);oval(a,10,0,13);for(let j of [-10,0,10])poly(white,16,j-4,49,j-5,16,j+4)}
+ c.restore()
+}
+
+// Rectangles measured independently for each pose, in 850-wide sheet coordinates.
+const frames=[
+ [[0,0,158,173],[176,0,144,173],[335,0,155,173],[509,0,162,173],[680,0,169,173]],
+ [[0,174,166,166],[170,174,158,166],[329,174,174,166],[511,174,166,166],[678,174,171,166]],
+ [[0,341,171,168],[171,341,165,168],[336,341,166,168],[504,341,176,168],[680,341,170,168]],
+ [[0,0,166,169],[173,0,148,169],[331,0,161,169],[507,0,159,169],[680,0,163,169]],
+ [[0,170,164,166],[170,170,151,166],[332,170,161,166],[508,170,156,166],[678,170,166,166]],
+ [[0,341,164,167],[170,341,153,167],[324,341,168,167],[493,341,175,167],[669,341,181,167]]
+];
+function pose(i,row,x,y,h){
+ const sheet=row>=3?motion:heroes;
+ if(!sheet.naturalWidth)return;
+ const [sx,sy,w,v]=frames[row][i], k=sheet.naturalWidth/850;
+ c.drawImage(sheet,sx*k,sy*k,w*k,v*k,x-h*w/v/2,y-h,h*w/v,h);
+}
+function portrait(i){
+ const v=$('cards').children[i].children[0];
+ c=v.getContext('2d');
+ c.clearRect(0,0,v.width,v.height);
+ oval('#ffffff2b',157,165,130);
+ oval('#08163388',165,268,114,12);
+ pose(i,0,155,276,268);
+ c=ctx;
+}
+roster.forEach(([name,a],i)=>{
+ const el=document.createElement('button'),v=document.createElement('canvas');
+ v.width=320;v.height=290;
+ el.style.setProperty('--c',a);
+ el.append(v,name);
+ $('cards').append(el);
+ el.onclick=()=>select(i);
+});
+function ready(){
+ const ok=heroes.naturalWidth&&motion.naturalWidth;
+ $('train').disabled=$('duel').disabled=!ok;
+ if(ok)roster.forEach((_,i)=>portrait(i));
+}
+heroes.onload=motion.onload=ready;
+heroes.onerror=motion.onerror=()=>{$('gear').textContent='Fighter art failed to load. Reload to retry.'};
+heroes.src='art/heroes.webp';
+motion.src='art/motion.webp';
+ready();
+
+function stage(){
+ for(const [l,r,y] of pads){
+   let small=y!==0,h=small?17:45;
+   c.save();c.translate(0,y);
+   if(!small){
+     // Interlocking stone courses and hanging jade ornaments.
+     poly('#152343',-348,16,348,16,307,70,214,75,175,105,65,108,0,154,-65,108,-175,105,-214,75,-307,70);
+     for(let row=0;row<2;row++){
+       const n=row?7:11;
+       for(let j=0;j<n;j++){
+         let x=(j-n/2)*54,y=row?71:43;
+         poly('#335678',x,y,x+51,y,x+47,y+25,x+6,y+25);
+         poly('#447290',x,y,x+51,y,x+45,y+6,x+7,y+6);
+         poly('#274664',x+6,y+25,x+47,y+25,x+51,y+4,x+31,y+14)
+       }
+     }
+     for(let side of [-1,1]){
+       c.save();c.scale(side,1);
+       poly('#941e38',37,41,88,41,85,121,62,107,39,125);
+       line('#ffbc53',3,42,42,44,115,62,101,81,112,83,42);
+       poly('#ffd25a',48,73,62,53,76,73,62,92);
+       poly('#9c3839',54,73,62,62,70,73,62,83);
+       line('#bc782f',4,0,107,45,87,112,102,167,90,211,58);
+       for(let x of [112,167]){
+         let y=x===112?104:91;
+         oval('#ffc650',x,y,6);line('#ff4e40',4,x,y+6,x,y+22)
+       }
+       c.restore()
+     }
+     poly('#0b304b',-38,46,38,46,29,118,0,146,-29,118);
+     poly('#10949c',-29,56,29,56,22,114,0,137,-22,114);
+     poly('#94f9d4',-15,93,0,64,15,93,0,119);
+     poly('#13aec7',0,64,15,93,0,119);
+     for(let x of [-303,-230,230,303]){
+       c.save();c.translate(x,26);c.rotate(.085*Math.sin(clock*2+x));
+       line('#462338',3,0,0,0,65);
+       oval('#8b2940',0,46,13,17);oval('#ff5c34',0,45,10,15);
+       oval('#ffca52',-3,44,4,12);
+       for(let j of [28,59])box('#ffca5a',-8,j,16,4);
+       line('#ffbe43',3,0,63,0,76);c.restore()
+     }
+   }
+   poly('#15233c',l-5,0,r+5,0,r-12,h,l+12,h);
+   box('#b94232',l+9,10,r-l-18,h-12);
+   for(let x=l+16;x<r-8;x+=24)box('#712646',x,12,5,h-14);
+   box('#ffba4d',l+8,h-5,r-l-16,4);
+   for(let x=l;x<r;x+=24){
+     let end=Math.min(x+24,r);
+     poly('#0f4762',x-6,1,end,1,end-3,13,x,13);
+     poly('#1d94a2',x-5,1,end-4,1,end-8,9,x,9);
+     line('#69e8d2',2,x,2,x+4,9)
+   }
+   box('#ffd469',l-5,-3,r-l+10,5);
+   box('#fff8c3',l-4,-4,r-l+8,2);
+   if(!small)for(let x of [-320,0,320]){
+     poly('#102944',x-28,29,x,2,x+28,29,x,56);
+     poly('#ffbf47',x-21,29,x,8,x+21,29,x,50);
+     poly('#104969',x-16,29,x,14,x+16,29,x,44);
+     poly('#66ffdf',x-8,29,x,19,x+8,29,x,39)
+   }
+   c.restore();
+ }
+}
+
+function fighter(f){
+ const {i,x,y,face,vx,move:m}=f;
+ const a=roster[i][1];
+ c.save();c.translate(x,y);c.scale(face,1);c.lineCap='round';
+ if(f.dummy){
+   box(ink,-6,-56,12,56);box(ink,-34,-40,68,10);
+   oval(ink,0,-63,24);oval('#de9553',0,-63,20);box(ink,-18,-68,36,11);
+   for(let dx of [-8,8])box('#ffdb76',dx-2,-65,4,4);
+   for(let j=4;j;j--)oval([0,'#e63737','#fff4dc','#ea4348',ink][j],0,-30,j*5);
+   box(ink,-21,-8,42,8);c.restore();return
+ }
+ const run=Math.abs(vx)>92,phase=(clock*7)%1;
+ const active=m&&m.t>=m.wind&&m.t<m.wind+.15;
+ const row=f.stun?5:active?2:!f.ground?3:f.dash?1:run?(phase<.5?1:4):0;
+ const bob=run&&f.ground?-Math.abs(Math.sin(phase*Math.PI))*6:0;
+ const size=[97,98,95,101,96][i];
+ c.translate(0,bob);
+ if(f.dash)c.globalAlpha=.64;
+ if(f.stun)c.rotate(clamp(-f.vx*face/1950,-.6,.6));
+ if(f.hold||m&&!active&&m.t<m.wind)c.rotate(-.12);
+ pose(i,row,0,0,size+(row===0?Math.sin(clock*4)*1.25:0));
+ if(!f.stun&&!f.toss){
+   // Pivot the weapon around the extended fist throughout wind-up and follow-through.
+   let angle=run?-.38:-.82+Math.sin(clock*4)*.06;
+   if(f.hold)angle=-1.9;
+   if(m){
+     const u=m.t-m.wind,sign=m.chain===2?-1:1;
+     angle=m.angle+sign*(u<0?-1.55+1.2*(m.t/m.wind):clamp(u*9-.35,-.35,.98));
+   }
+   const handX=active?39:row===3?28:run?32:30;
+   const handY=row===3?-81:active?-48:-39;
+   c.translate(handX,handY);c.rotate(angle);
+   c.scale(i===4?.8:.92,.92);
+   c.translate(-19,30);weapon(i,a);
+   oval(ink,19,-30,8);oval(a,19,-30,5);
+ }
+ c.restore()
+}

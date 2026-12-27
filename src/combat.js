@@ -1,0 +1,179 @@
+'use strict';
+function spark(x,y,color,n=10){
+ for(let i=0;i<n;i++){let a=Math.random()*tau,v=70+Math.random()*300;fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:.12+Math.random()*.19,color})}
+}
+function jump(f){f.vy=-622;f.ground=false;f.grace=0;spark(f.x,f.y,'#fff1ca',5);tone(410)}
+function action(f,t,k,smart,vertical){
+ if(f.stun>0||f.dash>0||f.move)return false;
+ let dx=t.x-f.x,dy=t.y-f.y,dist=Math.hypot(dx,dy);
+ if(k==='throw'){
+   if(f.toss)return false;
+   if(smart&&dist<480)f.face=Math.sign(dx)||f.face;
+   f.toss={x:f.x,y:f.y-52,vx:f.face*790,vy:smart&&dist<480?clamp(dy*2-105,-370,230):vertical*320-120,time:0};
+   tone(510);
+ }else if(k==='jump'){
+ if(f.ground||f.grace>0)jump(f);
+ else if(Math.abs(Math.abs(f.x)-360)<24&&f.y>0&&f.y<82){f.vx=Math.sign(f.x)*300;jump(f)}
+ else if(f.jumps){f.jumps--;jump(f)}
+ else return false;
+ }else if(k==='dodge'){
+ if(f.cool>0)return false;
+ f.cool=.8;
+ f.dash=.16;
+ f.inv=.22;
+ f.neutral=!f.ground&&!f.axis&&Math.abs(vertical)<.2;
+ f.vx=f.neutral?0:f.face*(Math.abs(vertical)>.6&&!f.ground?290:620);
+ f.vy=f.ground?0:vertical*480;
+ tone(240)
+ }else{
+ f.approach=0;let heavy=k==='heavy',special=k==='special',dive=special&&!f.ground&&vertical>.62,recover=special&&!f.ground&&!dive;
+ if(dive)f.vy=860;
+ if(recover&&!f.air)return false;
+ if(special&&f.specialCD>0&&!recover&&!dive)return false;
+ let [,a,,,reach,power,duration]=roster[f.i];
+ if(f.toss){reach=54;power=6;duration=.22}
+ const signature=special&&!recover&&!dive&&!f.toss;
+ if(smart&&dist<275)f.face=Math.sign(dx)||f.face;
+ let angle=smart&&dist<245?Math.atan2(dy,Math.abs(dx)):vertical*.97;
+ if(dive)angle=1.44;
+ else if(recover){f.air=false;f.vy=-660;f.vx=(smart&&Math.abs(f.x)>320?-Math.sign(f.x):f.face)*340;angle=-1.1}
+ else if(signature){f.specialCD=1.2;reach+=[58,68,78,53,70][f.i];angle*=.55}
+ if(!dive&&smart&&Math.abs(dx)<reach+67&&Math.abs(dx)>reach-10&&Math.abs(dy)<70&&!recover)f.approach=Math.min(48,Math.abs(dx)-reach+12);
+ let chain=k==='light'&&clock-f.last<.75?(f.chain%3)+1:k==='light'?1:0;
+ f.chain=chain;f.last=clock;
+ const wind=(heavy?.14:special?.09:.055)+(f===b?[.17,.11,.055][difficulty]:0);
+ if(!smart&&vertical<-.6)angle=-1.33;
+ if(!f.ground&&vertical>.62&&!recover)angle=1.35;
+ f.move={chain,signature,dive,angle,reach:reach+(heavy?25:0),power:Math.round(power*(heavy?2:special?1.55:chain===3?1.35:1)),end:Math.max(duration,wind+.12)+(heavy?.21:special?.18:0),wind,t:0,strong:heavy||special||chain===3,special};
+ tone(heavy?160:320)
+ }
+ return true
+}
+function strike(f,t,m){
+ let dx=(t.x-f.x)*f.face,dy=t.y-f.y;
+ let sweep=m.signature&&f.i===1,quake=m.signature&&f.i===3;
+ if(sweep||quake)dx=Math.abs(dx);
+ let along=dx*Math.cos(m.angle)+dy*Math.sin(m.angle),side=Math.abs(dy*Math.cos(m.angle)-dx*Math.sin(m.angle));
+ if(m.hit||t.inv>0||along< -22||along>m.reach+19||side>(m.special?80:47))return;
+ m.hit=true;t.percent+=m.power;t.move=null;t.hover=0;t.hold=null;t.stun=m.strong?.32:.21;t.flash=.105;
+ let v=m.strong?355+t.percent*5.6:105+t.percent*1.65;
+ t.vx=f.face*v*Math.cos(m.angle*.64);
+ if(sweep)t.vx=-Math.sign(t.x-f.x)*Math.min(230,v*.5);
+ if(quake)t.vx=Math.sign(t.x-f.x)*v*.55;
+ if(m.signature&&f.i===2)t.vx*=1.2;t.vy=m.strong?-v*.65:Math.min(-110,Math.sin(m.angle)*v-110);if(quake)t.vy=-v;
+ if(m.signature&&f.i===4){t.stun=.44;spark(t.x,t.y-55,'#b8faff',20)}
+ if(m.signature&&f.i===0&&f.ground){
+   const dest=clamp(t.x+f.face*35,-352,352);
+   for(let k=0;k<8;k++)spark(f.x+(dest-f.x)*k/8,f.y-40,'#ff9445',3);
+   f.x=dest;
+ }
+ if(m.dive||m.angle>1.2)t.vy=t.ground?-420:Math.max(v,500);
+ if(m.angle< -1.15)t.vy=-Math.max(v,335);
+ t.ground=false;
+ spark(t.x,t.y-36,roster[f.i][1],18);spark(t.x,t.y-36,'#fffacb');shake=m.strong?7:3;freeze=m.strong?.064:.032;tone(m.strong?93:144,.16);
+ if(f===p||f.owner===p){hits=clock-(p.hitAt??-10)<.87?hits+1:1;p.hitAt=clock;best=Math.max(best,hits);damage=m.power}
+}
+function projectile(f,t,dt){
+ const w=f.toss;
+ if(!w)return;
+ w.time+=dt;
+ if(!w.rest){
+   const prev=w.y;
+   w.vy+=1300*dt;
+   w.x+=w.vx*dt;
+   w.y+=w.vy*dt;
+   if(!w.hit&&!t.inv&&Math.hypot(w.x-t.x,w.y-t.y+44)<51){
+     w.hit=true;
+     strike({owner:f,x:t.x-22*Math.sign(w.vx),y:t.y,face:Math.sign(w.vx),i:f.i},t,
+       {angle:0,reach:85,power:11,strong:true});
+     w.vx*=-.27;w.vy=-245;
+   }
+   for(const [l,r,y] of pads){
+     if(prev<=y&&w.y>=y&&w.x>=l&&w.x<=r){w.y=y-8;w.rest=true;break}
+   }
+ }
+ if(w.time>3.2||Math.abs(w.x)>550||w.y>215||(w.rest&&Math.hypot(w.x-f.x,w.y-f.y)<60)){
+   f.toss=null;tone(690);spark(f.x,f.y-38,roster[f.i][1],6)
+ }
+}
+function update(f,t,dt){
+ projectile(f,t,dt);
+ const smart=f!==p||assist,off=Math.abs(f.x)>360;
+ for(let k of ['stun','inv','cool','dash','drop','grace','flash','think','specialCD','hover'])f[k]=Math.max(0,(f[k]||0)-dt);
+ let dir=0,vertical=0;
+ if(f===p){
+ dir=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'))||(Math.abs(ax)>.16?ax:0);
+ vertical=keys.has('ArrowDown')||keys.has('KeyS')?1:keys.has('ArrowUp')||keys.has('KeyW')?-1:ay;
+ if(vertical>.7)f.drop=.16;
+ if(f.hold){f.hold.t+=dt;if(f.hold.t>.62)release('attack')}
+ }else if(!f.dummy){
+ let dx=t.x-f.x;
+ dir=Math.abs(dx)>(f.toss?38:roster[f.i][4]*.72)?Math.sign(dx):0;
+ if(f.think<=0&&!off){
+ f.think=[.62,.4,.22][difficulty]+Math.random()*.31;
+ if(difficulty&&t.move&&!f.cool&&Math.abs(dx)<140&&Math.random()<difficulty*.26){
+   f.face=-Math.sign(dx)||1;
+   action(f,t,'dodge',false,0)
+ }
+ if(t.y<f.y-88)action(f,t,'jump',true,0);
+ else if(Math.abs(dx)<roster[f.i][4]+42)action(f,t,Math.random()<.25?'special':Math.random()<.25?'heavy':'light',true,0);
+ if(t.y>f.y+80)f.drop=.23
+ }}
+ f.axis=dir;
+ // A stationary aerial dodge can be spent on a grounded attack.
+ if(f.dash>0&&f.neutral&&f.stun<=0&&['special','light','heavy'].includes(f.queue?.k)){
+   const wasGrounded=f.ground;
+   f.ground=true;f.dash=0;f.inv=0;
+   if(action(f,t,f.queue.k,smart,vertical)){
+     f.hover=f.move.wind+.11;f.queue=null;
+   }
+   f.ground=wasGrounded;
+ }
+ if(!f.dummy&&f.stun<=0&&f.dash<=0){
+ if(smart&&off&&f.y>-80){
+ if(!dir||f!==p||f.y>0)dir=-Math.sign(f.x);
+ if(f.y>15&&f.vy>0&&!f.move)action(f,t,f.jumps?'jump':'special',true,0)
+ }
+ if(!f.move){
+ if(dir)f.face=Math.sign(dir);else if(smart&&Math.abs(t.x-f.x)<240)f.face=Math.sign(t.x-f.x)||f.face;
+ if(f.queue&&(clock>f.queue.until||action(f,t,f.queue.k,smart,vertical)))f.queue=null
+ }
+ let speed=dir*328*(f.hold?.54:f.move?.46:1);
+ f.vx+=(speed-f.vx)*Math.min(1,dt*(f.ground?24:9));
+ if(smart&&!dir&&f.ground&&Math.abs(f.x)>332&&f.y===0)f.vx=0
+ }else if(f.dummy&&f.stun<=0){
+ f.vx+=(clamp((114-f.x)*3,-200,200)-f.vx)*dt*10
+ }
+ if(f.move){
+ let m=f.move;m.t+=dt;
+ if(f.approach>0){let advance=Math.min(f.approach,dt*900);f.x+=f.face*advance;f.approach-=advance}
+ if(m.t>=m.wind&&m.t<m.wind+.115)strike(f,t,m);
+ if(m.t>=m.end)f.move=null
+ }
+ let old=f.y;
+ if(f.dash<=0&&!f.hover)f.vy+=dt*(vertical>.75?2400:1580);
+ f.x+=f.vx*dt;f.y+=f.vy*dt;
+ if(old>0&&old<68&&Math.abs(f.x)<360)f.x=(Math.sign(f.x)||1)*361;
+ if(smart&&!f.dummy&&f.stun<=0&&f.y>0&&f.y<57&&Math.abs(f.x)>=360&&Math.abs(f.x)<380&&dir*f.x<0){f.x=Math.sign(f.x)*347;f.y=0;f.vy=0}
+ let grounded=false;
+ for(let [l,r,y] of pads)if(f.x>=l&&f.x<=r&&old<=y&&f.y>=y&&f.vy>=0&&(!y||!f.drop)){
+ f.y=y;f.vy=0;grounded=true;f.jumps=2;f.air=true;break
+ }
+ if(f.ground&&!grounded&&f.vy>=0)f.grace=.095;
+ f.ground=grounded;
+ if(Math.abs(f.x)>550||f.y>218||f.y< -535){
+ spark(clamp(f.x,-470,470),clamp(f.y,-300,150),'#ffde71',32);tone(70,.32);
+ if(mode==='duel'&&--f.lives<=0){over=true;panel(f===p?'Defeat':'Victory');return}
+ let fresh=spawn(f.i,f===p?-114:114,f.dummy,f.lives);Object.assign(f,fresh,{toss:null,move:null,queue:null,hold:null,inv:f.dummy?.18:.9,specialCD:0,hitAt:-10});hits=0
+ }
+}
+function step(dt){
+ if(freeze>0){freeze-=dt;return}
+ clock+=dt;update(p,b,dt);if(!paused)update(b,p,dt);
+ // Ease framing to follow aerial fights and distant knockback.
+ let high=Math.min(p.y,b.y),wide=Math.max(Math.abs(p.x),Math.abs(b.x));
+ const target=Math.min(1.08,(Y-58)/(S*(132-high)),W/(2*S*(wide+75)));
+ camera+=(target-camera)*Math.min(1,dt*(camera>target?16:4));
+ for(let q of fx){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=680*dt;q.t-=dt}
+ fx=fx.filter(q=>q.t>0);shake=Math.max(0,shake-dt*48)
+}

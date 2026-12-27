@@ -1,0 +1,40 @@
+# Brawlbox
+
+An original two-thumb platform fighter. Play a three-stock match against the CPU or practice on a resetting target. Runs entirely in a browser, with no build step or external dependencies.
+
+![Summit arena art preview with Kai and Finn, without the interface](art/preview.jpg)
+
+## Play
+
+Serve this directory with a static server (for example, `python3 -m http.server 8000`) and open the server in your browser. For GitHub Pages, use the root of main. Keep the art and src directories beside index.html.
+
+Landscape gives the largest view on a phone. Select a fighter, tap Stage or Bot to cycle options, then choose Training or Bot Duel. Increase the opponent's damage so strong hits launch them past the arena boundary.
+
+| Action | Touch | Keyboard |
+| --- | --- | --- |
+| Move and aim | Drag anywhere on the left | WASD or arrows |
+| Jump and wall jump | Jump or flick up with Assist | Space or W |
+| Drop through a ledge | Drag down | S |
+| Light combo | Tap Attack three times | J |
+| Heavy attack | Hold Attack for at least 0.32 seconds | Hold J |
+| Weapon throw | Swipe from Attack | I |
+| Signature move | Special | K |
+| Aerial recovery or dive | Special or down + Special in air | K or S + K |
+| Dash or dodge | Dodge | L |
+| Pause and help | Pause button | Esc |
+
+Dodge in midair without moving, then attack immediately to use a grounded move. A thrown weapon can be collected by moving over it, and returns automatically after a short delay. Super Assist turns toward nearby opponents, aims, closes small gaps, buffers early inputs and helps recover offstage.
+
+| Fighter | Weapon | Signature |
+| --- | --- | --- |
+| Kai | Ember katana | Flash Cut crosses through the target |
+| Nyx | Moon scythe | Soul Sweep pulls opponents in |
+| Finn | Tide spear | Riptide drives opponents sideways |
+| Bolt | Thunder hammer | Quake launches opponents vertically |
+| Lux | Frost claws | Blitz briefly stuns the opponent |
+
+Summit, Dusk and Skybridge share the same environment with different platform layouts. This version is single-player.
+
+## Checks
+
+Run `node tests/smoke.cjs` from the repository root. The test simulates gameplay with mocked drawing and input surfaces. The arena preview replays drawing commands without HUD elements and is illustrative.
