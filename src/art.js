@@ -21,6 +21,14 @@ const frames=[
  [[0,341,164,167],[170,341,153,167],[324,341,168,167],[493,341,175,167],[669,341,181,167]]
 ];
 function pose(i,row,x,y,h){
+ if(i===5){
+   if(!ontro.naturalWidth)return;
+   const [sx,sy,w,v]=[[42,0,180,256],[263,7,235,246],[522,6,245,250],
+     [31,260,209,224],[282,260,198,257],[514,260,251,259]][row];
+   const k=ontro.naturalWidth/780;
+   c.drawImage(ontro,sx*k,sy*k,w*k,v*k,x-h*w/v/2,y-h,h*w/v,h);
+   return;
+ }
  const sheet=row>=3?motion:heroes;
  if(!sheet.naturalWidth)return;
  const [sx,sy,w,v]=frames[row][i], k=sheet.naturalWidth/850;
@@ -44,12 +52,13 @@ roster.forEach(([name,a],i)=>{
  el.onclick=()=>select(i);
 });
 function ready(){
- const ok=heroes.naturalWidth&&motion.naturalWidth;
+ const ok=heroes.naturalWidth&&motion.naturalWidth&&ontro.naturalWidth;
  $('train').disabled=$('duel').disabled=!ok;
  if(ok)roster.forEach((_,i)=>portrait(i));
 }
-heroes.onload=motion.onload=ready;
-heroes.onerror=motion.onerror=()=>{$('gear').textContent='Fighter art failed to load. Reload to retry.'};
+heroes.onload=motion.onload=ontro.onload=ready;
+heroes.onerror=motion.onerror=ontro.onerror=()=>{$('gear').textContent='Fighter art failed to load. Reload to retry.'};
+ontro.src='art/ontro.webp';
 heroes.src='art/heroes.webp';
 motion.src='art/motion.webp';
 ready();
@@ -58,6 +67,11 @@ function stage(){
  for(const [l,r,y] of pads){
    let small=y!==0,h=small?17:45;
    c.save();c.translate(0,y);
+   if(maps[map].art){
+     island(l,r,small,maps[map].color);
+     c.restore();
+     continue
+   }
    if(!small){
      // Interlocking stone courses and hanging jade ornaments.
      poly('#152343',-348,16,348,16,307,70,214,75,175,105,65,108,0,154,-65,108,-175,105,-214,75,-307,70);
@@ -133,13 +147,13 @@ function fighter(f){
  const active=m&&m.t>=m.wind&&m.t<m.wind+.15;
  const row=f.stun?5:active?2:!f.ground?3:f.dash?1:run?(phase<.5?1:4):0;
  const bob=run&&f.ground?-Math.abs(Math.sin(phase*Math.PI))*6:0;
- const size=[97,98,95,101,96][i];
+ const size=[97,98,95,101,96,102][i];
  c.translate(0,bob);
  if(f.dash)c.globalAlpha=.64;
  if(f.stun)c.rotate(clamp(-f.vx*face/1950,-.6,.6));
  if(f.hold||m&&!active&&m.t<m.wind)c.rotate(-.12);
  pose(i,row,0,0,size+(row===0?Math.sin(clock*4)*1.25:0));
- if(!f.stun&&!f.toss){
+ if(i!==5&&!f.stun&&!f.toss){
    // Pivot the weapon around the extended fist throughout wind-up and follow-through.
    let angle=run?-.38:-.82+Math.sin(clock*4)*.06;
    if(f.hold)angle=-1.9;
@@ -155,4 +169,36 @@ function fighter(f){
    oval(ink,19,-30,8);oval(a,19,-30,5);
  }
  c.restore()
+}
+
+function island(l,r,small,accent){
+ const dark=['','','','#24134e','#254e83','#451832','#06436a','#153934'][map];
+ const light=['','','','#7340ad','#83cee8','#a9442c','#159297','#45874d'][map];
+ const depth=small?15:64;
+ poly(ink,l-4,0,r+4,0,r-10,depth,(l+r)/2,depth*1.4,l+10,depth);
+ poly(dark,l,1,r,1,r-13,depth-4,(l+r)/2,depth*1.3,l+13,depth-4);
+ for(let x=l+18;x<r-16;x+=32){
+   const bottom=small?13:40+25*Math.cos(x/220);
+   poly(light,x-14,6,x+14,6,x+10,bottom-7,x-6,bottom);
+   if(small)continue;
+   if(map===3){
+     line(accent,3,x-14,12,x,29,x+14,12);
+     box('#66fff4',x-4,44,8,4);
+   }else if(map===4){
+     poly('#bdf6ff',x-11,16,x+13,16,x-4,bottom+20+17*Math.cos(x));
+     poly('#5fa3df',x+13,16,x+1,21,x-4,bottom+20+17*Math.cos(x))
+   }else if(map===5){
+     line(accent,3,x,7,x-9,22,x+4,36,x-4,bottom);
+     oval('#ffdf72',x-4,bottom+6+((clock*50+x+400)%48),2,4)
+   }else if(map===6){
+     oval('#062341',x,32,12);oval(accent,x,32,9);oval('#89fbff',x,32,6);
+     line('#fff2a6',2,x-8,56,x+8,56)
+   }else{
+     line('#254f3f',4,x,10,x+3,bottom+23,x+Math.sin(clock+x)*5,bottom+38);
+     for(let j=0;j<4;j++)oval(j%2?accent:light,x+(j%2?6:-4),bottom+10*j,7,4)
+   }
+ }
+ box(ink,l-4,-5,r-l+8,13);
+ box(accent,l-3,-3,r-l+6,7);
+ box('#ffffffca',l,-3,r-l,2);
 }

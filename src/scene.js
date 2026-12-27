@@ -1,6 +1,11 @@
 'use strict';
 function drawUnit(f){
  let a=roster[f.i][1],m=f.move;
+ if(f.jumpRing>0){
+   c.save();c.globalAlpha=f.jumpRing/.19;
+   c.lineWidth=3;c.strokeStyle='#e7ffff';
+   c.beginPath();c.ellipse(f.jumpX,f.jumpY,44-f.jumpRing*135,7,0,0,tau);c.stroke();c.restore()
+ }
  if(f.trailTime>0){
    const color=f.trail<0?'#25bdff':'#ff5f34';
    for(let j=-1;j<=1;j++){
@@ -19,7 +24,17 @@ function drawUnit(f){
    for(let j=0;j<4;j++)oval('#fff9',f.x-Math.sign(f.vx)*(30+j*9),f.y-j*2,7-j,5-j);
  }
  if(f.ground)oval('#28143388',f.x,f.y,26,5);
- if(m&&m.t>=m.wind&&m.t<m.wind+.16){
+ if(m?.gun&&m.fired&&m.t<m.wind+.12){
+   c.save();c.translate(f.x,f.y-54);c.scale(f.face,1);c.rotate(m.angle);
+   c.globalAlpha=clamp(1-(m.t-m.wind)/.12,0,1);
+   for(const y of m.signature?[-8,8]:[m.chain===2?-4:3]){
+     const x=Math.max(50,m.distance);
+     line('#ff9c2d',m.signature?8:5,38,y,x,0);
+     line('#fffcd0',2,38,y,x,0);
+     poly('#fff8bc',38,y-2,57,y-11,53,y-2,79,y,53,y+4,57,y+11)
+   }
+   c.restore();
+ }else if(m&&!m.gun&&m.t>=m.wind&&m.t<m.wind+.16){
  c.save();c.translate(f.x,f.y-34);c.scale(f.face,1);c.rotate(m.angle);
  let w=m.vertical?1.18:m.signature?([1,3].includes(f.i)?Math.PI:1.15):.76;
  c.beginPath();c.moveTo(0,0);c.arc(0,0,m.reach,-w,w);c.fillStyle=a+'66';c.fill();
@@ -58,7 +73,9 @@ function render(t){
  let label=(clock-p.hitAt<.87?hits+' HIT   +'+damage+'%   •   ':'')+(b.dummy?'Best '+record+'   •   ':'')+(p.toss?'Unarmed':assist?'Assist ON':'Manual');
  if($('readout').textContent!==label)$('readout').textContent=label;
  $('dodge').style.opacity=p.cool?'.48':'1';$('special').style.opacity=(p.ground?p.specialCD:!p.air)?'.48':'1';
- let r=Math.min(W*.09,H*.15,76),x=stick?.x??Math.max(73,W*.14),y=stick?.y??H-(H>W?H*.16:H*.23);
+ const home=stickHome();
+ let r=home.r,x=stick?.x??home.x,y=stick?.y??home.y;
+ if(editing)return;
  oval('#21173466',x,y,r);c.beginPath();c.arc(x,y,r,0,tau);c.strokeStyle='#fff8';c.lineWidth=2;c.stroke();oval('#fff9',x+ax*r*.65,y+ay*r*.65,r*.42)
 }
 let last=0,acc=0;

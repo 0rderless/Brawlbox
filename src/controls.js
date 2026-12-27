@@ -53,15 +53,16 @@ function clear(){
 function start(m){
  try{ac??=new AudioContext();ac.resume()}catch{}
  clear();noticeEnd=0;camera=1;mode=m;paused=over=false;hits=best=damage=freeze=shake=0;fx=[];
- p=spawn(choice,-114);b=spawn((choice+1+Math.floor(Math.random()*4))%5,114,m==='train');
+ p=spawn(choice,-114);b=spawn((choice+1+Math.floor(Math.random()*(roster.length-1)))%roster.length,114,m==='train');
  $('home').hidden=$('panel').hidden=true;$('play').hidden=false;$('reset').hidden=!b.dummy;
  $('drill').hidden=!b.dummy;
  if(b.dummy)trainingSetup();
+ window.requestAnimationFrame(applyLayout);
  $('left').style.setProperty('--tone',roster[choice][1]);$('right').style.setProperty('--tone',b.dummy?'#ff8d55':roster[b.i][1]);tone(640)
 }
 function panel(label){
  paused=true;clear();$('panel').hidden=false;$('title').textContent=label;
- $('help').innerHTML=over?'Three stocks • '+maps[map].name:'Drag the left half to move. Flick up to jump with Assist, or down to drop through a platform. Tap Attack for combos or hold for a heavy hit. Swipe Attack ↑ to launch, ↓ to spike or sideways to throw. Jump after a launcher to chase. Air Special recovers, or dive with Down + Special.<br><br>Dodge in place in the air, then tap Special for a grounded move.<br><br>WASD / arrows · Space jump · J attack · U launch · O spike · K special · L dodge · I throw · Esc pause';
+ $('help').innerHTML=over?'Three stocks • '+maps[map].name:'Use the stick to move. Jump from the ground, then jump twice in the air. Push down to fast-fall. Tap Attack for combos or hold for a heavy hit. Swipe Attack ↑ to launch, ↓ to spike or sideways to throw (Ontro fires a burst). Jump after a launcher to chase. Air Special recovers, or dive with Down + Special.<br><br>Dodge in place in the air, then tap Special for a grounded move.<br><br>WASD / arrows · Space jump · J attack · U launch · O spike · K special · L dodge · I throw · Esc pause';
  $('resume').textContent=over?'Rematch':mode?'Resume':'Got it'
 }
 $('train').onclick=()=>{drill=0;start('train')};$('duel').onclick=()=>start('duel');$('reset').onclick=()=>start('train');
@@ -85,7 +86,14 @@ onpointerdown=e=>{
  let k=e.target.id;
  if(['attack','special','jump','dodge'].includes(k)){
  pointers.set(e.pointerId,k);e.target.classList.add('held');request(k);if(k==='attack'&&p.hold)p.hold.from=[e.clientX,e.clientY]
- }else if(e.target===game&&e.clientX<W*.5&&!stick)stick={x:e.clientX,y:e.clientY,id:e.pointerId}
+ }else if(e.target===game&&!stick){
+   const home=stickHome();
+   const near=Math.hypot(e.clientX-home.x,e.clientY-home.y)<home.r*1.4;
+   if(near||(!home.fixed&&e.clientX<W*.5)){
+     stick={x:home.fixed?home.x:e.clientX,y:home.fixed?home.y:e.clientY,id:e.pointerId};
+     drag(e);
+   }
+ }
 };
 function gesture(e){
  const from=p?.hold?.from;
@@ -99,7 +107,7 @@ onpointermove=e=>{
  if(stick?.id===e.pointerId)drag(e);
  if(pointers.get(e.pointerId)==='attack'&&p.hold){
    p.hold.swipe=gesture(e);
-   $('attack').textContent=({launch:'Launch',spike:'Spike',throw:'Throw'})[p.hold.swipe]||'Attack'
+   $('attack').textContent=({launch:'Launch',spike:'Spike',throw:p.i===5?'Burst':'Throw'})[p.hold.swipe]||'Attack'
  }
 };
 onpointerup=onpointercancel=e=>{
@@ -112,12 +120,12 @@ onpointerup=onpointercancel=e=>{
  $('attack').textContent='Attack';
  if(e.type==='pointercancel'){p.hold=null;return}
  const move=gesture(e)||p.hold?.swipe;
- if(move){p.hold=null;request(move)}
+ if(move){p.hold=null;request(move==='throw'&&p.i===5?'special':move)}
  else release(k);
 };
 const binds={Space:'jump',KeyW:'jump',ArrowUp:'jump',KeyJ:'attack',KeyU:'launch',KeyO:'spike',KeyI:'throw',KeyK:'special',KeyL:'dodge',ShiftLeft:'dodge'};
 onkeydown=e=>{
- if(!mode||e.repeat)return;
+ if(!mode||e.repeat||editing)return;
  if(e.code==='Space')e.preventDefault();
  if(e.code==='Escape'){paused?$('resume').click():panel('Paused');return}
  if(paused)return;
@@ -126,13 +134,4 @@ onkeydown=e=>{
 onkeyup=e=>{keys.delete(e.code);release(binds[e.code])};
 onblur=()=>{if(mode&&!paused)panel('Paused')};
 
-$('rank').onclick=()=>{
- difficulty=(difficulty+1)%levels.length;
- $('rank').textContent='Bot · '+levels[difficulty]
-};
-$('arena').onclick=()=>{
- map=(map+1)%maps.length;
- $('arena').textContent='Stage · '+maps[map].name;
- resize()
-};
 window.addEventListener('contextmenu',e=>e.preventDefault());

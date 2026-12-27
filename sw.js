@@ -1,8 +1,9 @@
 // Keep the game available after a successful online load.
 const prefix='brawlbox-skyfall-'+self.registration.scope;
-const cacheName=prefix+'-v1';
+const cacheName=prefix+'-v2';
 const assets=['./','./index.html','./style.css','./app.webmanifest',
-  './src/core.js','./src/controls.js','./src/art.js','./src/combat.js','./src/scene.js',
+  './src/core.js','./src/controls.js','./src/art.js','./src/combat.js','./src/scene.js','./src/setup.js',
+  './art/ontro.webp','./art/neon.webp','./art/frost.webp','./art/ember.webp','./art/crown.webp','./art/wild.webp',
   './art/sky.webp','./art/motion.webp','./art/heroes.webp',
   './art/icon-180.png','./art/icon-192.png','./art/icon-512.png'];
 self.addEventListener('install',event=>{

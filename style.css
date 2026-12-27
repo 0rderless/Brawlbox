@@ -83,3 +83,30 @@ button:not(.gold){background-color:#0b2247}
 @media(max-width:640px){#drill{top:calc(max(8px,env(safe-area-inset-top)) + 65px);font-size:10px;padding:0 7px}}
 @media(orientation:portrait){#drill{top:calc(max(8px,env(safe-area-inset-top)) + 110px)}#callout{top:28%}}
 @media(max-height:420px){#panel{gap:6px}#help{font-size:11px;line-height:1.3}}
+@media(orientation:landscape){#cards button{width:min(14vw,27vh,160px)}}
+#loadout{gap:6px}
+#loadout button{padding:0 11px}
+@media(max-width:440px){#loadout button{padding:0 7px;font-size:11px}}
+#picker{background:#061932ed;gap:3vh}
+#picker h2{font-size:min(7vh,8vw,55px)}
+#options{display:grid;gap:min(1.8vh,14px)}
+.maps{grid-template-columns:repeat(4,1fr);width:min(88vw,152vh,1100px)}
+#options button{padding:0 0 6px;overflow:hidden;font-size:clamp(11px,1.8vw,17px);border:2px solid #527697}
+#options button[aria-pressed=true]{border-color:#ffdc61;color:#ffdc61;box-shadow:0 3px #ed7938}
+.preview{aspect-ratio:1.94;background-size:cover;position:relative;margin-bottom:4px}
+.preview i{position:absolute;background:#132944;height:6%;border-top:2px solid;box-shadow:0 1px 2px #0006}
+.levels{width:min(90vw,520px);gap:1vh!important}
+#options.levels button{display:flex;align-items:center;justify-content:space-between;padding:0 12px;min-height:clamp(33px,10vh,60px)}
+.levels span{font-size:clamp(10px,2vh,14px);font-weight:500;color:#cdefff}
+@media(orientation:portrait){.maps{grid-template-columns:repeat(2,1fr);width:min(92vw,56vh)}}
+#play{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#hud{width:max-content;margin:auto}
+#play .placed{position:fixed;bottom:auto;right:auto;margin:0;transform:none}
+#stickHandle{position:fixed;background:#183e74c9;border-radius:50%;display:grid;place-items:center;font-size:12px}
+#editor{position:fixed;top:max(6px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);white-space:nowrap;display:flex;align-items:center;gap:5px;border-radius:12px;padding:6px;background:#0a1439ef;font-size:12px;box-shadow:0 3px 10px #0005}
+#editor.bottom{top:auto;bottom:max(6px,env(safe-area-inset-bottom))}
+#editor button{padding:0 8px;font-size:12px;min-height:35px}
+@media(max-width:500px){#editor b{display:none}}
+.editing :is(#hud,#readout,#drill,#stickHandle,#touch button){outline:2px dashed #fff;pointer-events:auto;cursor:grab;opacity:1!important}
+.editing #hud *{pointer-events:none}
+.editing #hud{background:#1622429e;border-radius:8px}
