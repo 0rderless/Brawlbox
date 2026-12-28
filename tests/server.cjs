@@ -17,12 +17,12 @@ server.listen(0,'127.0.0.1',async()=>{
    assert.equal((await fetch(root+'/server/players.sqlite')).status,404);
    const {code}=await api(a,'create',{id:6,map:4});
    assert((await api(a,'frame',{code})).waiting);
-   await api(b,'join',{code,id:8});
+   await api(b,'join',{code,id:10});
    await sleep(1570);
    await api(a,'frame',{code,actions:[['jump',0]]});
    await sleep(80);
    const frame=await api(b,'frame',{code});
-   assert.equal(frame.arena,4);assert(frame.units[0].y<0);
+   assert.equal(frame.arena,4);assert.equal(frame.units[1].i,10);assert(frame.units[0].y<0);
    await api(a,'leave');assert.equal((await api(b,'frame',{code})).winner,1);
    const ranked=await api(a,'ranked',{id:7});
    assert.equal((await api(b,'ranked',{id:2})).code,ranked.code);

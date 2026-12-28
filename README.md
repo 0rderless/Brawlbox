@@ -1,6 +1,6 @@
-# Brawlbox 5.0
+# Brawlbox 5.1
 
-A two-thumb platform fighter. All ten fighters, eight arenas, training, local progression and CPU modes run on a static host. For a complete installation including multiplayer, serve the same directory with the included Node server.
+A two-thumb platform fighter. All eleven fighters, eight arenas, training, local progression and CPU modes run on a static host. For a complete installation including multiplayer, serve the same directory with the included Node server.
 
 ## Getting started
 
@@ -27,7 +27,7 @@ Aim light attacks with the stick. Chase a launcher with Jump. A successful hit o
 | --- | --- | --- |
 | Kai | Ember katana | Phoenix rush cuts through a target and hits twice |
 | Nyx | Moon scythe | Lunar vortex pulls in nearby opponents |
-| Finn | Tide spear | Ghostfire projects a long narrow blue flame |
+| Finn | Tide spear | Ghostfire breathes a long narrow flame |
 | Bolt | Thunder hammer | Stormbreak calls lightning on both sides |
 | Lux | Frost claws | Glacier cage freezes on the second pulse |
 | Ontro | Dual pistols | Ricochet storm fires three volleys |
@@ -35,6 +35,7 @@ Aim light attacks with the stick. Chase a launcher with Jump. A successful hit o
 | Kraken | Iron fists | Magma breath scorches a wide cone |
 | Vesper | Pirate cutlass | Black sail launches with a rising sword wave |
 | Rune | Sun staff | Sand cyclone draws fighters up into a twister |
+| Zuri | Black flame | Void burst fires a black fireball that explodes on contact or at maximum range |
 
 ## Modes and progression
 

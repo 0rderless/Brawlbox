@@ -40,15 +40,27 @@ function weapon(i,a){
 const frames=[
  [[0,0,158,173],[176,0,144,173],[335,0,155,173],[509,0,162,173],[680,0,169,173]],
  [[0,174,166,166],[170,174,158,166],[329,174,174,166],[511,174,166,166],[678,174,171,166]],
- [[0,341,171,168],[171,341,165,168],[336,341,166,168],[504,341,176,168],[680,341,170,168]],
+ [[0,341,171,168],[171,341,161,168],[336,341,166,168],[504,341,176,168],[680,341,170,168]],
  [[0,0,166,169],[173,0,148,169],[331,0,161,169],[507,0,159,169],[680,0,163,169]],
  [[0,170,164,166],[170,170,151,166],[332,170,161,166],[508,170,156,166],[678,170,166,166]],
  [[0,341,164,167],[170,341,153,167],[324,341,168,167],[493,341,175,167],[669,341,181,167]]
 ];
-const extraSheets=['wave','wave-more','charge','classic-more','ontro-more'].map(name=>{
- const img=new Image();img.src='art/'+name+'.webp?v=5.0';return img
+const extraSheets=['wave','wave-more','charge','classic-more','ontro-more','zuri'].map(name=>{
+ const img=new Image();img.src='art/'+name+'.webp?v=5.1';return img
 });
 function pose(i,row,x,y,h){
+ if(i===10){
+   const sheet=extraSheets[5],w=sheet.naturalWidth/3,v=sheet.height/3;
+   // Exclude the painted projectile from the casting frame.
+   const crop=row===2?.73:1;
+   if(w){
+     const offset=row===2?h*.12:0;
+     if(row===2){c.save();c.beginPath();c.rect(x-h*.5,y-h*.62,h,h*.68);c.rect(x-h*.5,y-h*1.04,h*.75,h*.42);c.clip()}
+     c.drawImage(sheet,(row%3)*w,Math.floor(row/3)*v,w*crop,v,x-h*.55+offset,y-h*1.04,h*1.1*crop,h*1.1)
+     if(row===2)c.restore()
+   }
+   return
+ }
  if(i>=6||row>=6){
    // Frames 6–8 are victory, landing and wind-up respectively.
    const agent=i===5, newcomer=i>=6;
@@ -111,7 +123,7 @@ function ready(){
 heroes.onload=motion.onload=ontro.onload=ready;
 heroes.onerror=motion.onerror=ontro.onerror=()=>{$('gear').textContent='Fighter art failed to load. Reload to retry.'};
 for(const img of extraSheets){img.onload=ready;img.onerror=heroes.onerror}
-ontro.src='art/ontro.webp?v=5.0';
+ontro.src='art/ontro.webp?v=5.1';
 heroes.src='art/heroes.webp';
 motion.src='art/motion.webp';
 ready();
@@ -197,10 +209,12 @@ function fighter(f){
    box(ink,-21,-8,42,8);c.restore();return
  }
  const run=Math.abs(vx)>92,phase=(clock*7)%1;
- const active=m&&m.t>=m.wind&&m.t<m.wind+.15;
- const row=f.entrance>.64?6:f.entrance>.35?8:f.victory?6:f.stun?5:active?2:f.charge||m&&m.t<m.wind?8:f.landing>0?7:!f.ground?3:f.dash?1:run?(phase<.5?1:4):0;
+ const breathing=m?.signature&&[2,7].includes(i)&&m.t>=m.wind;
+ const volley=m?.signature&&i===5&&m.t>=m.wind;
+ const active=breathing||volley||m&&m.t>=m.wind&&m.t<m.wind+.15;
+ const row=breathing?2:f.entrance>.64?6:f.entrance>.35?8:f.victory?6:f.stun?5:active?2:f.charge||m&&m.t<m.wind?8:f.landing>0?7:!f.ground?3:f.dash?1:run?(phase<.5?1:4):0;
  const bob=run&&f.ground?-Math.abs(Math.sin(phase*Math.PI))*6:0;
- const size=[97,98,95,101,96,102,99,101,97,102][i];
+ const size=[97,98,95,101,96,102,99,101,97,102,100][i];
  c.translate(0,bob);
  if(f.dash)c.globalAlpha=.64;
  const spin=m?.signature&&[6,9].includes(i)&&m.t>=m.wind;
@@ -210,6 +224,17 @@ function fighter(f){
  }
  if(f.stun)c.rotate(clamp(-f.vx*face/1950,-.6,.6));
  if(f.hold||m&&!active&&m.t<m.wind)c.rotate(-.12);
+ if(m&&!spin&&!f.stun&&!breathing){
+   const u=m.t-m.wind;
+   const pulse=m.signature&&i===5&&m.pulse>=0?u-m.pulse*m.interval:u;
+   const kick=pulse<0?0:Math.sin(Math.PI*clamp(pulse/.135,0,1))**.65;
+   if(m.gun||m.orb||volley){
+     c.translate(-kick*(m.orb?4:7),0);c.rotate(-kick*.095)
+   }else{
+     const {drive}=weaponPath(i,m,m.t,0);
+     c.translate(drive,0);c.rotate(drive*.011)
+   }
+ }
  if(f.skin)c.filter='hue-rotate('+f.skin+'deg) saturate(1.3)';
  pose(i,row,0,0,size*(row===7?.82:1)+(row===0?Math.sin(clock*4)*1.25:0));
  c.filter='none';
@@ -220,28 +245,70 @@ function fighter(f){
      for(const x of [-26,27]){c.beginPath();c.arc(x,-44,13,0,tau);c.stroke()}
    }
  }
- if(i===6&&!f.stun&&!f.toss&&row!==6){
-   c.save();c.translate(-18,-36);c.rotate(spin?Math.PI:-2.28);
-   dagger(f.trim||a);c.restore()
- }
- if(![5,7].includes(i)&&!f.stun&&!f.toss&&row!==6){
-   // Pivot the weapon around the extended fist throughout wind-up and follow-through.
-   let angle=run?-.38:-.82+Math.sin(clock*4)*.06;
-   if(f.hold)angle=-1.9;
-   if(m){
-     const u=m.t-m.wind,sign=m.chain===2?-1:1;
-     angle=m.angle+sign*(u<0?-1.55+1.2*(m.t/m.wind):clamp(u*9-.35,-.35,.98));
-   }
-   const handX=active?39:row===3?28:run?32:30;
-   const handY=row===3?-81:active?-48:-39;
-   c.translate(handX,handY);c.rotate(spin?0:angle);
-   c.scale(i===4?.8:.92,.92);
-   c.translate(-19,30);weapon(i,f.trim||a);
-   oval(ink,19,-30,8);oval(a,19,-30,5);
- }
+ if(breathing)mouthFire(f,m);
+ else if(![5,7,10].includes(i)&&!f.stun&&!f.toss&&row!==6)drawGear(f,row,spin,f.trim||a);
  c.restore()
 }
 
+// Sample the same path for the grip and the ribbon left by the cutting edge.
+// Contact is at wind. Times after contact are relative to the existing recovery.
+function weaponPath(i,m,time,rest){
+ const ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+ const thrust=i===2||i===4||i===9&&!m.signature;
+ const weight=i===3?1.34:i===1?1.15:i===6?.72:1;
+ const direction=m.vertical|| (m.chain===2?-1:1);
+ const back=thrust?.24:i===3?1.98:i===1?1.78:i===6?1.18:1.55;
+ const follow=thrust?.12:i===3?1.32:i===8?1.54:1.11;
+ const t=time-m.wind, duration=m.end-m.wind;
+ const prep=ease(time/(m.wind*.46));
+ const release=ease((time/m.wind-.46)/.61);
+ const sweep=1-Math.pow(1-clamp(t/(.135*weight),0,1),3);
+ const recover=ease((t/duration-.42)/.58);
+ const effort=(1-recover)*prep;
+ const arc=direction*(follow*sweep-back*(1-release));
+ const aim=m.angle+arc;
+ const extend=release*(1-sweep*(thrust?.92:.52));
+ const pull=thrust?19:9;
+ const dx=-(1-release)*pull+extend*(thrust?9:2);
+ return {angle:rest+(aim-rest)*effort,dx:dx*effort,dy:(Math.sin(aim)*8-(i===3?8*(1-release):0))*effort,
+   drive:effort*(extend*(thrust?8:5)-6*(1-release)),sweep}
+}
+function drawGear(f,row,spin,a){
+ const {i,move:m}=f;
+ const running=row===1||row===4;
+ const rest=f.hold||f.charge?-1.84:running?-.38:-.82+Math.sin(clock*4)*.06;
+ const [x,y]=row===2?[[35,-42],[28,-45],[33,-43],[41,-50],[32,-45],[0,0],[36,-44],[0,0],[35,-47],[35,-43]][i]:[[29,-39],[32,-41],[38,-44],[26,-77],[29,-37],[24,-40],[0,0],[28,-25],[22,-40]][row];
+ const state=m?weaponPath(i,m,m.t,rest):{angle:rest,dx:0,dy:0};
+ const scale=i===4?.8:.92;
+ if(m&&!spin&&m.t>=m.wind*.6&&m.t<m.wind+.19){
+   const reach=[76,90,116,68,48,0,55,0,98,100][i]*scale;
+   const offset=i===8?-.33:i===1?.22:0;
+   const point=(time,length)=>{
+     const pose=weaponPath(i,m,time,rest);
+     return [x+pose.dx+length*Math.cos(pose.angle+offset),y+pose.dy+length*Math.sin(pose.angle+offset)]
+   };
+   c.save();c.lineCap='round';
+   for(let j=8;j>0;j--){
+     const t=m.t-j*.011;
+     if(t<m.wind*.46)continue;
+     const end=point(t+.011,reach),start=point(t,reach);
+     c.globalAlpha=(1-j/10)*clamp(1-(m.t-m.wind)/.19,0,1);
+     poly(a+'91',...start,...end,...point(t+.011,reach*.62),...point(t,reach*.62));
+     line(a,i===3?12:7,...start,...end);
+     line('#fffeec',2.4,...start,...end)
+   }
+   c.restore()
+ }
+ if(i===6){
+   c.save();c.translate(row===2?-12:-18,-36);
+   c.rotate(spin?Math.PI:-2.28-(state.angle-rest)*.72);dagger(a);c.restore()
+ }
+ const gx=x+state.dx,gy=y+state.dy;
+ if(m){line(ink,13,x,y,gx,gy);line(a,7,x,y,gx,gy)}
+ c.translate(gx,gy);c.rotate(spin?0:state.angle);c.scale(scale,.92);
+ c.translate(-19,30);weapon(i,a);
+ oval(ink,19,-30,8);oval(a,19,-30,5);line('#ffffff99',2,16,-33,21,-33)
+}
 function island(l,r,small,accent){
  const dark=['','','','#24134e','#254e83','#451832','#06436a','#153934'][map];
  const light=['','','','#7340ad','#83cee8','#a9442c','#159297','#45874d'][map];

@@ -5,11 +5,12 @@ const roster=[
  ['FINN','#31d8bc','Tide spear','Ghostfire',126,9,.32],
  ['BOLT','#ffb929','Thunder hammer','Stormbreak',109,13,.37],
  ['LUX','#59b7ff','Frost claws','Glacier cage',82,8,.23],
- ['ONTRO','#889ad1','Dual pistols','Ricochet storm',175,8,.34],
+ ['ONTRO','#889ad1','Dual pistols','Ricochet storm',187,8,.32],
  ['NECROMANCER','#9d53ff','Twin daggers','Reaper spin',102,11,.33],
  ['KRAKEN','#ff8231','Iron fists','Magma breath',96,12,.34],
  ['VESPER','#19cabb','Pirate cutlass','Black sail',105,10,.30],
- ['RUNE','#e2b33b','Sun staff','Sand cyclone',118,10,.33]
+ ['RUNE','#e2b33b','Sun staff','Sand cyclone',118,10,.33],
+ ['ZURI','#cf68ff','Black flame','Void burst',245,11,.52]
 ];
 const maps = [
  {name:'Summit', ledges:[[-325,-154,-112],[154,325,-112],[-70,70,-76],[-227,-68,-224],[68,227,-224]]},
@@ -25,6 +26,6 @@ const ultimates=[
  ['Phoenix cut',182,26,.55],['Eclipse',205,23,1.24],['Riptide',227,22,.4],
  ['Thunderfall',180,27,1.37],['Whiteout',156,23,.69],['Midnight volley',251,19,.31],
  ['Soul prison',175,21,1.18],['Abyss breaker',166,28,.97],
- ['Cyclone',195,24,1.03],['Solar flare',214,22,1.45]
+ ['Cyclone',195,24,1.03],['Solar flare',214,22,1.45],['Dark nova',205,24,.85]
 ];
 let units=[],pan=0;

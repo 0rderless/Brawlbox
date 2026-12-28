@@ -4,9 +4,9 @@ const events={},windowMock={addEventListener:(type,fn)=>events[type]=fn,requestA
 const els={},el=()=>({children:[],listeners:{},addEventListener(k,f){this.listeners[k]=f},replaceChildren(){this.children=[]},setAttribute(){},setPointerCapture(){},offsetWidth:60,offsetHeight:60,getBoundingClientRect(){return {left:0,top:0}},style:{setProperty(){}},className:"",classList:fake,append(...a){this.children.push(...a)},getContext:()=>fake})
 let document={getElementById:id=>els[id]??=el(),createElement:el,querySelectorAll:()=>[]}
 vm.runInNewContext(['data','core','league','art','controls','combat','setup','scene'].map(n=>require('fs').readFileSync('src/'+n+'.js','utf8')).join('\n')+`
-assert.equal($('cards').children.length,10);
+assert.equal($('cards').children.length,11);
 assert.equal($('cards').children[5].children[1],'ONTRO');
-assert(ontro.src.endsWith('ontro.webp?v=5.0'));
+assert(ontro.src.endsWith('ontro.webp?v=5.1'));
 $('cards').children[5].onclick();
 assert.equal(choice,5);assert($('gear').textContent.includes('Dual pistols'));
 function run(n){for(let i=0;i<n&&!paused;i++)step(1/120);render(1)}
@@ -59,10 +59,10 @@ for(const setting of [false,true]){
    assert(b.vy<0&&notice==='BOUNCE','floor bounce');
    drill=0;start('train');p.x=150;b.x=210;p.y=b.y=-112;
    request('spike');run(18);assert(b.y> -112&&b.vy>0,'platform spike');
-   start('train');flick(52,3);run(4);assert([5,7].includes(choice)?p.move.signature:p.toss,'throw or crossfire');
+   start('train');flick(52,3);run(4);assert([5,7,10].includes(choice)?p.move.signature:p.toss,'throw or crossfire');
  }
 }
-console.log('All ten loadouts passed swipe, chase, bounce, platform and KO tests with Assist on and off')
+console.log('All eleven loadouts passed swipe, chase, bounce, platform and KO tests with Assist on and off')
 $('menu').onclick();
 choice=0;$('duel').onclick();assert(!mode&&!$('picker').hidden);assert.equal($('options').children.length,8);
 $('back').onclick();assert(!mode&&!$('home').hidden);
@@ -74,6 +74,8 @@ $('menu').onclick();
 $('rank').onclick();assert.equal($('options').children.length,5);
 $('options').children[4].onclick();assert.equal(difficulty,4);
 choice=5;drill=0;map=2;resize();start('train');p.x=-46;request('light');run(24);assert.equal(b.percent,8);
+start('train');p.x=b.x-201;request('light');run(20);assert.equal(b.percent,8);assert.equal(p.move.end,.32);
+start('train');p.x=b.x-211;request('light');run(20);assert.equal(b.percent,0);
 start('train');p.x=-87;request('special');run(22);assert(b.percent>0&&p.move.signature&&p.move.pulse>=0);
 start('train');p.x=-210;request('light');run(18);assert.equal(b.percent,0);
 start('train');request('jump');run(30);assert(p.vy<0&&p.jumps===2);
@@ -131,7 +133,7 @@ events.touchcancel(finger('touchcancel',9,200,167));
 assert(!dragging&&currentLayout().attack[0]<.4);
 $('cancelHud').onclick();
 assert(currentLayout().attack[0]>.5);
-console.log('Ten cards, Ontro selection and touch dragging of all eight HUD elements passed');
+console.log('Eleven cards, Ontro selection and touch dragging of all eight HUD elements passed');
 console.log('Passed selection, Ontro range, aerial movement, HUD dragging, saving, rotation, cancel and reset')
 choice=0;difficulty=1;map=0;resize();assist=true;drill=0;
 for(const [format,rounds] of [['arcade',5],['cup',3],['survival',4]]){
@@ -157,11 +159,11 @@ for(const format of ['team','ffa']){
  for(const u of opponents(p)){u.lives=1;knockout(u)}
  assert(over&&won);result();goHome()
 }
-for(choice=0;choice<10;choice++){
+for(choice=0;choice<roster.length;choice++){
  start('train');p.x=50;request('special',1);run(18);
  assert(p.move.signature&&p.move.charged===1&&b.percent>0);
  const first=b.percent;
- run(98);assert(b.percent>first||choice===3,'follow through '+choice);
+ run(98);assert(b.percent>first||choice===10||choice===3,'follow through '+choice);
  start('train');p.x=50;p.energy=100;request('ultimate');run(36);
  assert.equal(p.energy,0);assert.equal(b.percent,ultimates[choice][2])
 }
@@ -175,4 +177,20 @@ request('light');run(10);assert(p.stun>0&&b.counter>0&&!b.percent);
 start('train');p.x=60;b.move={wind:.06,t:0,reach:90,end:.3,angle:0,power:8};
 request('light');run(10);assert(!p.move&&!b.move&&!p.percent&&!b.percent);
 console.log('Passed arcade, tournament, survival, team, FFA, rewards, charged specials, ultimates, parry and clash')
+choice=10;
+assert(roster[10][6]>roster[5][6]);
+for(const facing of [-1,1]){
+ start('train');p.face=facing;p.x=-105*facing;b.x=105*facing;
+ request('light');run(20);
+ assert.equal(b.percent,0);assert.equal(p.flames.length,1);
+ assert.equal(Math.sign(p.flames[0].vx),facing);
+ run(35);assert.equal(b.percent,11);assert.equal(p.flames.length,0);
+ start('train');p.face=facing;p.x=-105*facing;b.x=105*facing;
+ request('light');run(20);b.inv=.7;run(55);
+ assert.equal(b.percent,0);assert.equal(p.flames.length,0)
+}
+for(const id of [2,7]){
+ choice=id;start('train');request('special');run(32);
+ assert(p.move.signature);drawUnit(p);p.face*=-1;drawUnit(p)
+}
 `,{window:windowMock,events,Image:class {naturalWidth=1619;width=1672;height=941},fake,document,assert,console,innerWidth:844,innerHeight:390,devicePixelRatio:2,requestAnimationFrame(){},onresize:null,onpointerup:null,onpointerdown:null,onpointermove:null,onpointercancel:null,onkeydown:null,onkeyup:null,onblur:null})

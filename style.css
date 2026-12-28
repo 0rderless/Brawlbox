@@ -179,15 +179,15 @@ button:not(.gold){background-color:#0b2247}
  #deskBody{grid-template-columns:1fr}
  #callout{font-size:10px;max-width:95vw;white-space:normal;text-align:center}
 }
-#cards{grid-template-columns:repeat(5,minmax(0,1fr));width:min(88vw,94vh,815px)}
+#cards{grid-template-columns:repeat(6,minmax(0,1fr));width:min(92vw,112vh,965px)}
 #cards button:nth-child(7){grid-column:auto}
 @media(orientation:portrait){
  #cards{grid-template-columns:repeat(4,minmax(0,1fr));width:min(92vw,54vh)}
- #cards button:nth-child(9){grid-column:2}
+ #cards button:nth-child(9){grid-column:auto}
  #home h1{margin-top:12px}
 }
 @media(orientation:landscape) and (max-height:450px){
- #cards{width:86vh}
+ #cards{width:min(92vw,103vh)}
  #home{gap:1.1vh}
  #home h1{font-size:7.4vh}
  #home #cards button:nth-child(7){font-size:1.68vh}

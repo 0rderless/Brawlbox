@@ -74,7 +74,7 @@ function action(f,t,k,smart,vertical){
    if(k!=='jump'||!f.ground||f.dash>.13)return false;
    f.dash=0;f.inv=0;f.dashCarry=.14;f.vx*=.84
  }
- if([5,7].includes(f.i)&&k==='throw')k='special';
+ if([5,7,10].includes(f.i)&&k==='throw')k='special';
  let dx=t.x-f.x,dy=t.y-f.y,dist=Math.hypot(dx,dy);
  if(k==='ultimate'){
    if(f.energy<100)return false;
@@ -129,30 +129,31 @@ function action(f,t,k,smart,vertical){
  let angle=smart&&dist<(f.i===5?154:245)?Math.atan2(dy,Math.abs(dx)):vertical*.97;
  if(dive)angle=1.44;
  else if(recover){f.air=false;f.vy=-660;f.vx=(smart&&Math.abs(f.x)>320?-Math.sign(f.x):f.face)*340;angle=-1.1}
- else if(signature){f.specialCD=1.2;reach=[176,158,226,165,146,217,129,190,195,142][f.i];
-   angle=[2,5,7].includes(f.i)?clamp(angle,-.49,.49):0}
- if(!dive&&!signature&&smart&&f.i!==5&&Math.abs(dx)<reach+(f.i===3?83:67)&&Math.abs(dx)>reach-10&&Math.abs(dy)<70&&!recover)f.approach=Math.min(f.i===3?64:48,Math.abs(dx)-reach+12);
+ else if(signature){f.specialCD=1.2;reach=[176,158,226,165,146,217,129,190,195,142,320][f.i];
+   angle=[2,5,7,10].includes(f.i)?clamp(angle,-.49,.49):0}
+ if(!dive&&!signature&&smart&&f.i!==5&&f.i!==10&&Math.abs(dx)<reach+(f.i===3?83:67)&&Math.abs(dx)>reach-10&&Math.abs(dy)<70&&!recover)f.approach=Math.min(f.i===3?64:48,Math.abs(dx)-reach+12);
  let chain=k==='light'&&clock-f.last<.75?(f.chain%3)+1:k==='light'?1:0;
  f.chain=chain;f.last=clock;
  const charged=signature?clamp(f.storedCharge||0,0,1):0;
  f.storedCharge=0;
  const punish=f.counter>0;
  f.counter=0;
- const wind=(punish?.025:heavy?.14:special?.09:f.i===5?.095:.055)+(isBot(f)?tactics[difficulty].wind:0);
+ const wind=(punish?.025:heavy?.14:special?.09:f.i===10?.115:f.i===5?.095:.055)+(isBot(f)?tactics[difficulty].wind:0);
  if(!special&&!smart&&vertical<-.6)angle=-1.33;
  if(k==='light'&&!f.toss){
    if(vertical<-.56)angle=-1.15;
    else if(vertical>.56)angle=f.ground?.34:1.23;
-   else if(Math.abs(f.axis)>.6&&f.i!==5){reach+=14;f.vx=f.face*300}
+   else if(Math.abs(f.axis)>.6&&f.i!==5&&f.i!==10){reach+=14;f.vx=f.face*300}
  }
  reach+=charged*38;
  power*=1+charged*.64+(punish?.35:0);
  if(!special&&!smart&&vertical<-.6)angle=-1.33;
  if(!f.ground&&vertical>.62&&!recover)angle=1.35;
  f.move={charged,punish,gun:f.i===5&&!dive&&!recover,chain,signature,dive,angle,reach:reach+(heavy?25:0),power:Math.round(power*(heavy?2:special?1.55:chain===3?1.35:1)),end:Math.max(duration,wind+.12)+(heavy?.21:special?.18:0),wind,t:0,strong:punish||heavy||special||chain===3,special};
+ f.move.orb=f.i===10&&!recover&&!dive;
  if(signature){
    const m=f.move;
-   m.end=m.wind+[.42,.61,.63,.43,.54,.51,.65,.62,.47,.67][f.i];
+   m.end=m.wind+[.42,.61,.63,.43,.54,.51,.65,.62,.47,.67,.52][f.i];
    m.base=m.power;m.pulse=-1;m.gun=false;
    f.specialCD=1.6+charged*.34
  }
@@ -180,7 +181,7 @@ function strike(f,t,m){
    spark(t.x,t.y-44,'#7affff',28);return
  }
  if(t.inv>0&&!m.ultimate)return;
- if(!f.owner&&!m.gun&&!m.ultimate&&t.move&&!t.move.hit&&!t.move.ultimate&&!t.move.gun&&
+ if(!f.owner&&!m.gun&&!m.ultimate&&t.move&&!t.move.hit&&!t.move.ultimate&&!t.move.gun&&!t.move.orb&&
     Math.abs(t.move.t-t.move.wind)<.036&&Math.abs(dx)<t.move.reach+20&&t.face!==f.face&&dx>0){
    for(const u of [f,t]){u.move=null;u.stun=.14;u.vx=-u.face*280;u.vy=-165}
    freeze=.05;spark((f.x+t.x)/2,f.y-46,'#fff293',28);tone(800);announce('CLASH');return
@@ -318,6 +319,7 @@ function projectile(f,t,dt){
 function update(f,t,dt){
  if(f.waiting||f.out)return;
  projectile(f,t,dt);
+ if(f.flames)advanceFlames(f,dt);
  const smart=f.remote?f.auto:f!==p||assist,off=Math.abs(f.x)>360;
  for(let k of ['stun','inv','cool','dash','drop','grace','flash','think','specialCD','hover','chase','trailTime','slam','jumpRing','wallLock','dashCarry','parry','counter','chaseDodge','landing','link','burn','frozen'])f[k]=Math.max(0,(f[k]||0)-dt);
  let dir=0,vertical=0;
@@ -371,7 +373,9 @@ function update(f,t,dt){
  if(f.move){
  let m=f.move;m.t+=dt;
  if(f.approach>0){let advance=Math.min(f.approach,dt*900);f.x+=f.face*advance;f.approach-=advance}
- if(m.signature){
+ if(m.orb){
+   if(!m.fired&&m.t>=m.wind)castFlame(f,m)
+ }else if(m.signature){
    if(m.t>=m.wind)signatureTick(f,m)
  }else if(m.gun&&m.t>=m.wind&&!m.fired){
    m.fired=true;
@@ -456,6 +460,40 @@ function step(dt){
  ageEffects(dt)
 }
 function ageEffects(dt){
- for(const q of fx){q.x+=q.vx*dt;q.y+=q.vy*dt;if(!q.ko&&!q.smoke)q.vy+=680*dt;q.t-=dt}
+ for(const q of fx){q.x+=q.vx*dt;q.y+=q.vy*dt;if(!q.ko&&!q.smoke&&!q.nova)q.vy+=680*dt;q.t-=dt}
  fx=fx.filter(q=>q.t>0);shake=Math.max(0,shake-dt*48)
+}
+
+// A flame keeps its launch direction even when the caster turns or takes a hit.
+function castFlame(f,m){
+ m.fired=true;
+ const speed=m.signature?575:680;
+ const dx=f.face*Math.cos(m.angle),dy=Math.sin(m.angle);
+ (f.flames??=[]).push({
+   x:f.x+dx*26,y:f.y-44+dy*26,vx:dx*speed,vy:dy*speed,
+   face:f.face,angle:m.angle,life:(m.reach-26)/speed,
+   power:m.power,strong:m.strong,size:m.signature?23+8*m.charged:m.strong?17:12,
+   burst:m.signature
+ });
+ tone(m.signature?115:236,.13)
+}
+function advanceFlames(f,dt){
+ f.flames=f.flames.filter(w=>{
+   const travel=Math.min(dt,w.life);
+   w.x+=w.vx*travel;w.y+=w.vy*travel;w.life-=travel;
+   const targets=opponents(f);
+   const distance=t=>Math.hypot(t.x-w.x,t.y-44-w.y);
+   const contact=targets.find(t=>(!t.inv||t.parry)&&distance(t)<w.size+19);
+   if(!contact&&w.life>0)return true;
+   const radius=w.size*2.6;
+   const parried=contact?.parry>0;
+   if(w.burst)fx.push({nova:true,x:w.x,y:w.y,vx:0,vy:0,t:.2,radius});
+   spark(w.x,w.y,'#ac45ff',w.burst?22:8);
+   for(const t of targets){
+     if(t!==contact&&(!w.burst||distance(t)>radius||parried))continue;
+     strike({owner:f,i:f.i,x:t.x,y:t.y,face:w.face,ground:true},t,
+       {angle:w.angle,reach:1,gun:true,strong:w.strong,power:w.power});
+   }
+   return false
+ })
 }
