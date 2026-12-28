@@ -116,7 +116,7 @@ function ready(){
 heroes.onload=motion.onload=ontro.onload=ready;
 heroes.onerror=motion.onerror=ontro.onerror=()=>{$('gear').textContent='Fighter art failed to load. Reload to retry.'};
 for(const img of extraSheets){img.onload=ready;img.onerror=heroes.onerror}
-ontro.src='art/ontro.webp?v=6.1-dual';
+ontro.src='art/ontro.webp?v=6.1-grips';
 heroes.src='art/heroes.webp';
 motion.src='art/motion.webp';
 
@@ -322,7 +322,7 @@ function fighter(f){
  }
  if(f.stun)c.rotate(clamp(-f.vx*face/1950,-.6,.6));
  if(f.hold||m&&!active&&m.t<m.wind)c.rotate(-.12);
- if(m&&i!==12&&!m.pair&&!spin&&!f.stun&&!breathing&&!(i===7&&m.signature)){
+ if(m&&i!==12&&!m.hookGap&&!m.pair&&!spin&&!f.stun&&!breathing&&!(i===7&&m.signature)){
    const u=m.t-m.wind;
    const pulse=m.orb&&m.followed?m.t-m.followAt:volley&&m.pulse>=0?u-(m.ultimate?ultimateBeats[5][m.pulse]:m.pulse*m.interval):u;
    const kick=pulse<0?0:Math.sin(Math.PI*clamp(pulse/.135,0,1))**.65;
@@ -335,7 +335,13 @@ function fighter(f){
  }
  if(f.skin)c.filter='hue-rotate('+f.skin+'deg) saturate(1.3)';
  const height=size*(row===7?.82:1)+(row===0?Math.sin(clock*4)*1.25:0);
- if(striding)luxRun(f.stride||0,height);else if(i===7)metalMan(row,0,0,height,m,f.trim);else pose(i,row,0,0,height);
+ if(striding)luxRun(f.stride||0,height);else if(i===7)metalMan(row,0,0,height,m,f.trim);else if(i===11&&m?.hookGap&&!f.toss&&!f.stun){
+   // Clip the painted gloves from the guard pose before drawing moving arms.
+   c.save();c.scale(height/180,height/180);c.translate(-100,-180);
+   c.beginPath();c.rect(0,0,200,186);
+   c.rect(66,88,26,27);c.rect(136,85,30,30);c.clip('evenodd');
+   trioPose(11,0,100,180,180);c.restore()
+ }else pose(i,row,0,0,height);
  c.filter='none';
  if(f.trim){
    c.shadowColor=f.trim;c.shadowBlur=12;
@@ -394,7 +400,22 @@ function drawGear(f,row,spin,a,h){
  const running=row===1||row===4;
  const rest=f.hold||f.charge?-1.84:running&&i===4?-.38+.10*Math.sin((f.stride||0)*tau):running?-.38:-.82+Math.sin(clock*4)*.06;
  const motion=gearMotion(i);
- const hands=i===11?cobraHands(row,h/100):null;
+ let hands=i===11?cobraHands(row,h/100):null;
+ if(i===11&&m?.hookGap){
+   const age=m.t-m.wind;
+   const beat=age>=m.hookGap?age-m.hookGap:age;
+   const power=beat<0?clamp(1+beat/m.wind,0,1)**2:clamp(1-(beat-.04)/.12,0,1);
+   const scale=h/100;
+   hands=[...pairedGrip(m,false,power),...pairedGrip(m,true,power)].map(v=>v*scale);
+   c.save();c.scale(scale,scale);c.lineCap='round';
+   for(const near of [false,true]){
+     const [gx,gy]=pairedGrip(m,near,power);
+     const sx=near?-11:18,sy=-52;
+     for(const [color,width] of [['#150f21',14],['#139056',11],['#54d97a',3]])
+       line(color,width,sx,sy,gx,gy)
+   }
+   c.restore()
+ }
  const [x,y]=hands||grips[i][row].map(v=>row===7?v:v*h/fighterHeight[i]);
  const state=m?weaponPath(i,m,m.t,rest):{angle:rest,dx:0,dy:0};
  const scale=i===4?.8:.92;
@@ -515,6 +536,13 @@ function island(l,r,small,accent){
 ready();
 
 // Atlas coordinates are normalized to 750 units. Keep each pose on the same baseline.
+// Both fighters extend the upper and lower hand to the same contact points.
+function pairedGrip(m,near,power){
+ const dx=m.contactX??(m.reach||95)*Math.cos(m.angle||0);
+ const dy=m.contactY??(m.reach||95)*Math.sin(m.angle||0);
+ const guard=near?-14:32;
+ return [guard+(Math.max(m.aimed?0:40,dx-7)-guard)*power,-39+(dy-(near?33:64)+39)*power]
+}
 function metalMan(row,x,y,h,m,trim){
  const sheet=extraSheets[6];
  if(!sheet.naturalWidth)return;
@@ -544,7 +572,7 @@ function metalMan(row,x,y,h,m,trim){
    const guard=near?-14:32;
    const tx=m.ultimate?(n?54:85):m.aimed?Math.max(0,dx-7):Math.max(40,dx-7);
    const ty=m.ultimate?(n?-105:-47):dy-(finish?76:m.pair?(near?33:64):near?41:49);
-   const gx=guard+(tx-guard)*power,gy=-39+(ty+39)*power;
+   const [gx,gy]=m.pair?pairedGrip(m,near,power):[guard+(tx-guard)*power,-39+(ty+39)*power];
    if(striking&&power>.55)for(const d of [-10,10])line(trim||'#86faff',1.4,ax,ay+d,gx,gy+d);
    line('#140d27',15,ax,ay,gx,gy);line('#373560',11,ax,ay,gx,gy);
    line('#8786ba',2,ax,ay-3,gx,gy-3);
