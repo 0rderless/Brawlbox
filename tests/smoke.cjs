@@ -4,9 +4,9 @@ const events={},windowMock={addEventListener:(type,fn)=>events[type]=fn,requestA
 const els={},el=()=>({children:[],listeners:{},addEventListener(k,f){this.listeners[k]=f},replaceChildren(){this.children=[]},setAttribute(){},setPointerCapture(){},offsetWidth:60,offsetHeight:60,getBoundingClientRect(){return {left:0,top:0}},style:{setProperty(){}},className:"",classList:fake,append(...a){this.children.push(...a)},getContext:()=>fake})
 let document={getElementById:id=>els[id]??=el(),createElement:el,querySelectorAll:()=>[]}
 vm.runInNewContext(['data','core','league','art','controls','combat','setup','scene'].map(n=>require('fs').readFileSync('src/'+n+'.js','utf8')).join('\n')+`
-assert.equal($('cards').children.length,11);
+assert.equal($('cards').children.length,13);
 assert.equal($('cards').children[5].children[1],'ONTRO');
-assert(ontro.src.endsWith('ontro.webp?v=6.1'));
+assert(ontro.src.endsWith('ontro.webp?v=6.1-trio'));
 $('cards').children[5].onclick();
 assert.equal(choice,5);assert($('gear').textContent.includes('Dual pistols'));
 function run(n){for(let i=0;i<n&&!paused;i++)step(1/120);render(1)}
@@ -87,7 +87,7 @@ for(const setting of [false,true]){
    start('train');flick(52,3);run(4);assert([5,7,10].includes(choice)?p.move.signature:p.toss,'throw or crossfire');
  }
 }
-console.log('All eleven loadouts passed swipe, chase, bounce, platform and KO tests with Assist on and off')
+console.log('All thirteen loadouts passed swipe, chase, bounce, platform and KO tests with Assist on and off')
 $('menu').onclick();
 choice=0;$('duel').onclick();assert(!mode&&!$('picker').hidden);assert.equal($('options').children.length,8);
 $('back').onclick();assert(!mode&&!$('home').hidden);
@@ -167,7 +167,7 @@ events.touchcancel(finger('touchcancel',9,200,167));
 assert(!dragging&&currentLayout().attack[0]<.4);
 $('cancelHud').onclick();
 assert(currentLayout().attack[0]>.5);
-console.log('Eleven cards, Ontro selection and touch dragging of all eight HUD elements passed');
+console.log('Thirteen cards, Ontro selection and touch dragging of all eight HUD elements passed');
 console.log('Passed selection, Ontro range, aerial movement, HUD dragging, saving, rotation, cancel and reset')
 choice=0;difficulty=1;map=0;resize();assist=true;drill=0;
 for(const [format,rounds] of [['arcade',5],['cup',3],['survival',4]]){
@@ -313,4 +313,17 @@ for(const dir of [1,-1]){
 }
 ax=0;p.vx=0;const stopped=p.stride;update(p,b,1/120);assert.equal(p.stride,stopped);
 console.log('Lux stride matched movement in both directions and stopped at rest')
+
+choice=12;start('team');p.x=0;p.face=1;
+units[1].x=90;units[2].x=-60;units[3].x=-90;
+action(p,units[1],'special',false,0);
+for(let j=0;j<6;j++){
+ const m=p.move;m.t=m.wind+j*.145+.001;signatureTick(p,m);fighter(p);
+ assert.equal(p.landed,j+1);
+}
+assert.equal(units[1].percent,19);assert.equal(units[3].percent,19);
+assert(units[1].vx>0&&units[3].vx<0);assert.equal(units[2].percent,0);
+choice=11;start('train');p.x=25;request('special');run(120);
+assert.equal(p.landed,9);assert(b.percent===14);
+console.log('Warden spin hits both sides without friendly fire. Cobra lands eight strikes and a kick.');
 `,{window:windowMock,performance,events,Image:class {naturalWidth=1619;width=1672;height=941},fake,document,assert,console,innerWidth:844,innerHeight:390,devicePixelRatio:2,requestAnimationFrame(){},onresize:null,onpointerup:null,onpointerdown:null,onpointermove:null,onpointercancel:null,onkeydown:null,onkeyup:null,onblur:null})

@@ -318,3 +318,5 @@ canvas#game,section,#panel{width:var(--screen-width,100%);height:var(--screen-he
  #deskBody .friendsList .inviteFriend,#deskBody .friendsList .joinFriend{max-width:100%;width:100%}
  .friendInfo canvas{width:44px;height:44px}
 }
+@media(orientation:landscape){#home #cards{grid-template-columns:repeat(7,minmax(0,1fr));width:min(92vw,121vh,1100px)}}
+@media(orientation:portrait){#home #cards{grid-template-columns:repeat(4,minmax(0,1fr));width:min(92vw,46vh)}}

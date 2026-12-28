@@ -35,7 +35,7 @@ function drawUnit(f){
  }
  if(f.ground)oval('#28143388',f.x,f.y,26,5);
  if(m?.signature){
-   if(![2,7].includes(f.i))specialArt(f,m)
+   if(f.i<11&&![2,7].includes(f.i))specialArt(f,m)
  }else if(m?.ultimate){
    ultimateArt(f,m)
  }else if(m?.gun&&m.fired&&m.t<m.wind+.12){
@@ -456,6 +456,18 @@ function ultimateArt(f,m){
    for(let j=0;j<7;j++){
      c.rotate(tau/7);blackFire(n?radius:102-age*172,0,10,1,1.7)
    }
+ }else if(i===11){
+   for(let j=0;j<13;j++){
+     const y=35-j*13,w=40+j*8,phase=t*17+j*.62;
+     ring(Math.sin(phase)*12,y,w,10,j%2?'#45ff98':'#cbff87',3);
+     oval(white,Math.cos(phase)*w,y+Math.sin(phase)*10,6,3)
+   }
+ }else if(i===12){
+   for(let j=-2;j<=2;j++)chain(j*76,43,j*63,-48-12*Math.cos(j),4);
+   const y=n?10:-165+130*Math.pow(clamp(age/.38,0,1),3);
+   chain(0,-260,0,y);wreckBall(0,y,60,t*5);
+   if(n)ring(0,38,r,24,'#ff8445',8*flash)
+
  }
  c.restore()
 }

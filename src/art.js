@@ -7,6 +7,8 @@ function dagger(a){
  line('#ffbe55',5,5,-11,5,11)
 }
 function weapon(i,a){
+ if(i===12){chain(12,-30,68,-30);wreckBall(70,-30,16,0);return}
+ if(i===11){baton(20,-30,0,22);chain(42,-30,57,-30);baton(57,-30,.3,22);return}
  if(i===6){
    c.save();c.translate(19,-30);dagger(a);c.restore();return
  }
@@ -45,10 +47,11 @@ const frames=[
  [[0,170,164,166],[170,170,151,166],[332,170,161,166],[508,170,156,166],[678,170,166,166]],
  [[0,341,164,167],[170,341,153,167],[324,341,168,167],[493,341,175,167],[669,341,181,167]]
 ];
-const extraSheets=['wave','wave-more','charge','classic-more','ontro-more','zuri','puncher'].map(name=>{
+const extraSheets=['wave','wave-more','charge','classic-more','ontro-more','zuri','puncher','cobra','warden'].map(name=>{
  const img=new Image();img.src='art/'+name+'.webp?v=6.1';return img
 });
 function pose(i,row,x,y,h){
+ if(i===5||i===11||i===12){trioPose(i,row,x,y,h);return}
  if(i===7){metalMan(row,x,y,h);return}
  if(i===10){
    const sheet=extraSheets[5],w=sheet.naturalWidth/3,v=sheet.height/3;
@@ -76,14 +79,6 @@ function pose(i,row,x,y,h){
    const sy=bounds[r]*unit, height=Math.min(sheet.height-sy,(bounds[r+1]-bounds[r])*unit);
    if(height>0)c.drawImage(sheet,sx,sy,width,height,x-h*width/height/2,y-h,h*width/height,h);
    return
- }
- if(i===5){
-   if(!ontro.naturalWidth)return;
-   const [sx,sy,w,v]=[[27,0,191,257],[251,2,247,252],[518,3,258,254],
-     [18,259,213,228],[256,259,232,260],[513,260,255,260]][row];
-   const k=ontro.naturalWidth/780;
-   c.drawImage(ontro,sx*k,sy*k,w*k,v*k,x-h*w/v/2,y-h,h*w/v,h);
-   return;
  }
  const sheet=row>=3?motion:heroes;
  if(!sheet.naturalWidth)return;
@@ -121,7 +116,7 @@ function ready(){
 heroes.onload=motion.onload=ontro.onload=ready;
 heroes.onerror=motion.onerror=ontro.onerror=()=>{$('gear').textContent='Fighter art failed to load. Reload to retry.'};
 for(const img of extraSheets){img.onload=ready;img.onerror=heroes.onerror}
-ontro.src='art/ontro.webp?v=6.1';
+ontro.src='art/ontro.webp?v=6.1-trio';
 heroes.src='art/heroes.webp';
 motion.src='art/motion.webp';
 
@@ -195,7 +190,7 @@ function stage(){
  }
 }
 
-const fighterHeight=[97,98,95,101,96,102,99,101,97,102,100];
+const fighterHeight=[97,98,95,101,96,102,99,101,97,102,100,97,107];
 // Lux's run uses one registered torso and separate thigh, shin and boot pivots.
 // The contact phase travels backwards at ground speed (144 world units per cycle).
 function luxRun(phase,h){
@@ -314,7 +309,7 @@ function fighter(f){
  const breathing=(m?.signature&&i===2||m?.ultimate&&i===2)&&m.t>=m.wind;
  const volley=(m?.signature||m?.ultimate)&&i===5&&m.t>=m.wind;
  const active=m?.orb&&m.followed&&m.t<m.followAt+.13||m?.pair&&m.t>=m.wind||breathing||volley||m&&m.t>=m.wind&&m.t<m.wind+.15;
- const row=breathing?2:f.entrance>.64?6:f.entrance>.35?8:f.victory?6:f.stun?5:active?2:f.charge||m&&m.t<m.wind?8:f.landing>0?7:!f.ground?3:f.dash?1:run?(phase<.5?1:4):0;
+ const row=i===11&&m?.signature&&m.finalPulse?8:i>=11&&m?.signature&&m.t>=m.wind?2:breathing?2:f.entrance>.64?6:f.entrance>.35?8:f.victory?6:f.stun?5:active?2:f.charge||m&&m.t<m.wind?8:f.landing>0?7:!f.ground?3:f.dash?1:run?(phase<.5?1:4):0;
  const striding=i===4&&run&&f.ground&&!f.dash&&!m&&(row===1||row===4);
  const bob=striding?-0.64*(1-Math.cos((f.stride||0)*tau*2)):run&&f.ground&&!m?-.65*(1-Math.cos(phase*tau)):0;
  const size=fighterHeight[i];
@@ -349,7 +344,9 @@ function fighter(f){
      for(const x of [-26,27]){c.beginPath();c.arc(x,-44,13,0,tau);c.stroke()}
    }
  }
- if(breathing)mouthFire(f,m);
+ if(i>=11){
+   if(!f.toss){c.save();c.scale(height/100,height/100);linkedGear(i,row,m,f.trim||a);c.restore()}
+ }else if(breathing)mouthFire(f,m);
  else if(![5,7,10].includes(i)&&!f.stun&&!f.toss&&row!==6)drawGear(f,striding?1:row,spin,f.trim||a,height);
  c.restore()
 }
@@ -467,6 +464,7 @@ function grasp(i,x,y,angle,a,scale=1,back=false){
  c.restore()
 }
 function portraitGear(i,x,y,h,a){
+ if(i>=11){c.save();c.translate(x,y);c.scale(h/100,h/100);linkedGear(i,0,null,a,true);c.restore();return}
  if(!grips[i])return;
  const k=h/fighterHeight[i];
  const [gx,gy]=grips[i][0];
@@ -570,4 +568,78 @@ function metalMan(row,x,y,h,m,trim){
  c.lineTo(72,78);c.lineTo(0,66);c.closePath();c.clip();
  c.drawImage(sheet,501*k,14*k,211*k,226*k,0,0,211,226);c.restore();
  arm(true);c.restore()
+}
+
+// Hand positions in the nine painted poses, normalized to a 200-unit cell.
+function trioFrame(i,row){
+ const bottoms=i===5?[187,186,186,182,188,188,194,190,191]:i===11?[180,177,179,159,169,174,179,183,181]:[180,178,179,150,172,175,185,177,182];
+ const cuts=i===5?[0,194,397,600]:[0,186,382,600],band=Math.floor(row/3);
+ return {sx:row%3*200,sy:cuts[band],v:cuts[band+1]-cuts[band],floor:band*200+bottoms[row]}
+}
+function trioPose(i,row,x,y,h){
+ const img=i===5?ontro:extraSheets[i-4];
+ if(!img.naturalWidth)return;
+ const {sx,sy,v,floor}=trioFrame(i,row),k=img.naturalWidth/600,s=h/180;
+ c.drawImage(img,sx*k,sy*k,200*k,v*k,x-100*s,y-(floor-sy)*s,200*s,v*s)
+}
+function chain(x,y,ex,ey,sag=0){
+ const count=Math.max(2,Math.ceil(Math.hypot(ex-x,ey-y)/7));
+ for(let j=0;j<count;j++){
+   const u=(j+.5)/count;
+   c.save();c.translate(x+(ex-x)*u,y+(ey-y)*u+sag*4*u*(1-u));c.rotate(Math.atan2(ey-y+4*sag*(1-2*u),ex-x));
+   oval('#100e22',0,0,5.8,3.6);oval(j%2?'#79758b':'#eee4e6',0,-.4,4.7,2.4);oval('#312b45',0,0,2.6,1);c.restore()
+ }
+}
+function wreckBall(x,y,r,rotation){
+ c.save();c.translate(x,y);c.rotate(rotation);c.scale(r/16,r/16);
+ for(let j=0;j<8;j++){
+   c.rotate(tau/8);poly('#100d20',-6,-12,0,-23,6,-12);poly('#c7b9c6',-4,-13,0,-21,4,-13);poly('#574761',0,-21,4,-13,0,-13)
+ }
+ oval('#100c1d',0,0,17);oval('#443550',0,0,15.5);oval('#71617a',-3,-4,11);
+ for(const [u,v] of [[-7,-5],[7,-4],[0,8]]){
+   poly('#271e35',u-5,v,u,v-6,u+5,v,u,v+4);poly('#e9c4a5',u-4,v,u,v-5,u+4,v);poly('#98767c',u-4,v,u,v+3,u+4,v)
+ }
+ c.restore()
+}
+function baton(x,y,angle,length){
+ c.save();c.translate(x,y);c.rotate(angle);
+ line('#0e0a21',8,0,0,length,0);line('#155e49',5,0,0,length,0);line('#7eff93',1,0,-1,length,-1);
+ for(const j of [1,length-2])line('#ffc842',2,j,-3,j,3);
+ c.restore()
+}
+function linkedGear(i,row,m,accent,portrait=false){
+ const hands=i===11?[[148,101,79,102],[151,96,69,95],[175,80,72,103],[155,65,73,72],[150,88,68,99],[150,73,80,98],[144,16,80,96],[145,114,74,115],[111,61,62,87]]:
+ [[154,91,96,90],[165,85,89,95],[180,70,72,94],[164,61,92,65],[162,68,87,87],[154,53,85,79],[165,90,73,0],[164,118,87,122],[167,101,58,38]];
+ const [x,y,bx,by]=hands[row].map((v,j)=>(v-(j%2?trioFrame(i,row).floor-Math.floor(row/3)*200:100))/1.8);
+ const age=m?m.t-m.wind:0,active=m&&age>=0,aim=m?.angle||0;
+ c.save();c.lineCap='round';
+ if(i===11){
+   for(const d of [-1,1]){
+     const gx=d>0?x:bx,gy=d>0?y:by;
+     const striking=active&&(!m.signature||!m.finalPulse)&&(m.signature||m.ultimate||d>0);
+     const phase=striking?(m.signature?age*Math.PI/(m.interval||.0675)+(d<0?Math.PI:0)-.65:m.ultimate?age*33*d:clamp(age/.14,0,1)*3-1.4):0;
+     const a=striking?aim+phase:-1.32;
+     const bend=striking?a+.65:d>0?1.12:2.06;
+     const ex=gx+11*Math.cos(a),ey=gy+11*Math.sin(a);
+     const hx=ex+(striking?13:7)*Math.cos(bend)+(striking?0:9*d),hy=ey+(striking?13:7)*Math.sin(bend);
+     baton(gx-8*Math.cos(a),gy-8*Math.sin(a),a,19);
+     chain(ex,ey,hx,hy,striking?0:-5);baton(hx,hy,bend,portrait?18:23);
+     oval('#170d24',gx,gy,5,5);oval('#f7ab61',gx,gy,4,4);line('#b65b43',1,gx-3,gy,gx+3,gy)
+   }
+ }else{
+   let ex=x+(portrait?6:11),ey=-13,r=portrait?10:12;
+   if(active&&m.signature){
+     const a=age*Math.PI/(m.interval||.15),rx=(m.reach-14)*Math.cos(a),ry=32*Math.sin(a);
+     ex=rx*Math.cos(aim)-ry*Math.sin(aim);ey=-44+rx*Math.sin(aim)+ry*Math.cos(aim);r=17;
+     c.save();c.translate(0,-44);c.rotate(aim);c.beginPath();c.ellipse(0,0,m.reach-14,32,0,a-1.2,a);
+     c.strokeStyle=accent;c.lineWidth=5;c.globalAlpha=.68;c.stroke();c.restore()
+   }else if(m&&!m.ultimate){
+     const swing=clamp(age/.14,-1,1),extension=1-clamp((age-.06)/.16,0,1);
+     const a=aim+swing*(m.chain===2?-1:1)*1.16;
+     ex=x+(m.reach-x-12)*Math.cos(a)*extension;ey=y+Math.sin(a)*65*extension+30*(1-extension)
+   }
+   chain(bx,by,x,y,8);chain(x,y,ex,ey,active?0:4);wreckBall(ex,ey,r,active?age*12:.28);
+   for(const [u,v] of [[bx,by],[x,y]]){oval('#190f23',u,v,6);for(let j=-3;j<=3;j+=3)line('#88758c',2,u-3,v+j,u+3,v+j)}
+ }
+ c.restore()
 }
