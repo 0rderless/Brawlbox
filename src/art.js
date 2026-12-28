@@ -45,7 +45,7 @@ const frames=[
  [[0,170,164,166],[170,170,151,166],[332,170,161,166],[508,170,156,166],[678,170,166,166]],
  [[0,341,164,167],[170,341,153,167],[324,341,168,167],[493,341,175,167],[669,341,181,167]]
 ];
-const extraSheets=['wave','wave-more','charge','classic-more','ontro-more','zuri'].map(name=>{
+const extraSheets=['wave','wave-more','charge','classic-more','ontro-more','zuri','puncher'].map(name=>{
  const img=new Image();img.src='art/'+name+'.webp?v=6.1';return img
 });
 function pose(i,row,x,y,h){
@@ -185,7 +185,7 @@ function stage(){
    }
    box('#ffd469',l-5,-3,r-l+10,5);
    box('#fff8c3',l-4,-4,r-l+8,2);
-   if(!small)for(let x of [-320,0,320]){
+   if(!small)for(let x of [40-arenaEdge(),0,arenaEdge()-40]){
      poly('#102944',x-28,29,x,2,x+28,29,x,56);
      poly('#ffbf47',x-21,29,x,8,x+21,29,x,50);
      poly('#104969',x-16,29,x,14,x+16,29,x,44);
@@ -405,87 +405,65 @@ function island(l,r,small,accent){
 
 ready();
 
-// The Puncher has independent piston arms so each contact matches the simulation.
+// Atlas coordinates are normalized to 750 units. Keep each pose on the same baseline.
 function metalMan(row,x,y,h,m,trim){
- c.save();c.translate(x,y);c.scale(h/100,h/100);c.lineJoin=c.lineCap='round';
- const steel='#9bb2cc',shade='#435573',dark='#0c172e',ice='#efffff',light=trim||'#2dfaff',gold='#ffb830';
- function plate(color,...points){
-   poly(color,...points);line(dark,1.8,...points,points[0],points[1])
+ const sheet=extraSheets[6];
+ if(!sheet.naturalWidth)return;
+ const k=sheet.naturalWidth/750;
+ const active=m&&m.t>=m.wind&&(m.signature||m.ultimate||row===2);
+ if(!active){
+   const [sx,sy,w,v]=[[24,2,207,242],[256,4,222,240],[501,6,248,238],
+     [28,250,201,229],[254,255,231,240],[500,258,248,234],
+     [20,501,212,245],[259,533,224,213],[501,504,240,241]][row];
+   const scale=h/239;
+   c.drawImage(sheet,sx*k,sy*k,w*k,v*k,x-w*scale/2,y-(v-5)*scale,w*scale,v*scale);
+   return
  }
- const running=row===1||row===4,attack=m&&m.t>=m.wind;
- const rush=attack&&m.signature,upper=attack&&m.ultimate;
- const n=m?.pulse??0;
- const rear=(rush||upper)&&n%2===1;
- const finish=rush&&m.finalPulse;
- const age=rush?m.t-m.wind-n*m.interval:upper?m.t-m.wind-(n?.24:0):0;
- const beat=m?.pair?m.t-m.wind:0;
- const extension=m?.pair?clamp(Math.min(1+beat/.045,1-(beat-.04)/.13),0,1):0;
- const lean=m?.pair?extension*6:row===5?-10:running||rush||row===2?6:0;
- for(const d of [-1,1]){
-   const knee=running&&d===(row===1?1:-1)||row===3&&d===1;
-   const fx=d*(running?26:19),fy=knee?-13:0;
-   line(dark,16,0,-32,fx,-15+fy,fx,fy-7);line(shade,11,0,-32,fx,-15+fy);
-   c.save();c.translate(fx,fy);
-   plate(steel,-10,-18,5,-20,8,-11,15,-7,16,-1,-10,-1);
-   poly(shade,-9,-14,0,-10,-1,-4,14,-4,15,-2,-9,-2);
-   line(ice,2,-6,-16,4,-17);line(light,2,4,-8,11,-6);c.restore()
- }
- c.translate(lean,0);
- function arm(front){
-   const sign=front?1:-1,ax=sign*17,ay=-53;
-   let gx=sign*29,gy=-42;
-   if(row===6)gy=-78;
-   if(row===7)gy=-22;
-   if(row===3&&front)gy=-80;
-   if(row===8){gx-=9;gy=-48}
-   const punching=m?.pair||(rush||upper||row===2)&&front!==!!rear;
-   if(m?.pair){
-     // Separate the two gloves vertically so both silhouettes read at phone size.
-     const guardX=front?27:-16,guardY=front?-44:-56;
-     const reach=extension;
-     const targetX=m.contactX??m.reach*Math.cos(m.angle);
-     const targetY=m.contactY??m.reach*Math.sin(m.angle);
-     gx=guardX+(Math.max(36,targetX-lean-7)-guardX)*reach;
-     gy=guardY+(targetY-(front?33:64)-guardY)*reach;
-     if(reach>.75)line(ice,2,ax,ay-6,gx,gy-6)
-   }else if(punching){
-     const force=rush?clamp(1-(age-.018)/(finish?.102:m.interval-.018),0,1):upper?clamp(1-age/.25,0,1):m?clamp((.15-(m.t-m.wind))/.09,0,1):1;
-     gx=25+force*(rush?m.reach-52:upper?95:37);
-     gy=-45+(rush?Math.sin(n*4)*11+Math.tan(m.angle)*gx:upper&&n?-59*force:Math.sin(m?.angle||0)*41);
-     if(rush){
-       const hitX=m.contactX??m.reach;
-       gx=sign*29+force*(Math.max(22,hitX-lean-6)-sign*29);
-       gy=-42+force*((m.contactY??Math.tan(m.angle)*hitX)+(finish?-34:n%2?4:-4));
-     }
-     if(rush||upper)for(let j=-1;j<=1;j++)line(j?light:ice,2,ax,ay+j*9,gx,gy+j*9)
+ const n=m.pulse||0,finish=m.signature&&m.finalPulse;
+ const age=m.t-m.wind-(m.signature?n*m.interval:m.ultimate?ultimateBeats[7][n]:0);
+ const strength=m.signature?clamp(1-(age-.018)/(finish?.102:m.interval-.018),0,1):
+   clamp(1-(age-.04)/(m.ultimate?.2:.12),0,1);
+ c.save();c.translate(x,y);c.scale(h/100,h/100);
+ c.lineCap='round';
+ const lean=4*strength;
+ function arm(near){
+   const striking=m.pair||near===(n%2===0);
+   const power=striking?strength:0;
+   const ax=(near?-19:13)+lean,ay=-51;
+   const dx=m.contactX??(m.reach||95)*Math.cos(m.angle||0);
+   const dy=m.contactY??(m.reach||95)*Math.sin(m.angle||0);
+   const guard=near?-14:32;
+   const tx=m.ultimate?(n?54:85):Math.max(40,dx-7);
+   const ty=m.ultimate?(n?-105:-47):dy-(finish?76:m.pair?(near?33:64):near?41:49);
+   const gx=guard+(tx-guard)*power,gy=-39+(ty+39)*power;
+   if(striking&&power>.55)for(const d of [-10,10])line(trim||'#86faff',1.4,ax,ay+d,gx,gy+d);
+   line('#140d27',15,ax,ay,gx,gy);line('#373560',11,ax,ay,gx,gy);
+   line('#8786ba',2,ax,ay-3,gx,gy-3);
+   c.save();c.translate(ax,ay);c.rotate(Math.atan2(gy-ay,gx-ax));
+   const length=Math.hypot(gx-ax,gy-ay);
+   for(let j=12;j<length-18;j+=13){
+     c.fillStyle='#1a122c';c.fillRect(j,-6,6,12);
+     c.fillStyle='#be7621';c.fillRect(j+1,-6,4,12);
+     c.fillStyle='#ffe48c';c.fillRect(j+1,-5,4,5)
    }
-   line(dark,16,ax,ay,gx,gy);line(shade,12,ax,ay,gx,gy);line(ice,3,ax,ay-3,gx,gy-3);
-   oval(dark,ax,ay,12);oval(steel,ax,ay,10);oval(shade,ax,ay+2,8);oval(light,ax,ay,4);
-   c.save();c.translate(gx,gy);c.rotate(punching?(finish?-.38:-.05):sign*-.26);
-   if(punching&&finish)c.scale(1.3,1.3);
-   plate(shade,-14,-8,-6,-14,8,-13,14,-7,13,8,6,14,-9,11,-15,3);
-   plate(steel,-12,-7,-6,-12,4,-11,6,7,-6,9,-13,3);
-   line(ice,2,-10,-6,-5,-10,2,-9);line(gold,3,-10,-1,-7,5);
-   for(let j=-9;j<=6;j+=5){
-     plate(steel,3,j,11,j,14,j+3,11,j+5,4,j+5);line(ice,1.5,6,j+1.6,10,j+1.6)
+   c.restore();
+   if(near){
+     c.save();c.translate(ax,ay-3);c.beginPath();c.ellipse(0,0,13,10,0,0,Math.PI*2);c.clip();
+     c.drawImage(sheet,518*k,84*k,70*k,45*k,-13,-10,26,20);c.restore()
    }
-   plate(steel,-6,4,1,1,8,5,6,10,-3,10);
+   c.save();c.translate(gx,gy);c.rotate(Math.atan2(gy-ay,gx-ax)*.85);
+   const size=finish&&striking?1.23:near?1.05:1;
+   c.scale(size,size);
+   c.drawImage(sheet,665*k,81*k,83*k,68*k,-22,-15,37,30);
    c.restore()
  }
- if(!rear)arm(false);
- plate(shade,-21,-59,-8,-65,16,-62,23,-52,13,-28,-10,-26);
- plate(steel,-20,-57,-8,-61,5,-56,21,-60,15,-44,4,-38,-10,-43);
- line(ice,3,-15,-55,4,-50,17,-56);
- oval(dark,5,-48,7);oval(light,5,-48,5);oval(ice,6,-49,2.6);
- line(dark,7,-10,-29,12,-29);line(gold,3,-9,-29,11,-29);
- plate(steel,-18,-76,-12,-91,0,-98,16,-95,25,-83,23,-67,15,-59,-2,-61,-15,-67);
- poly(shade,-17,-76,-11,-87,-8,-74,1,-67,17,-62,0,-62,-14,-68);
- poly(ice,-11,-89,1,-96,15,-93,20,-86,3,-91);
- plate(dark,-8,-81,12,-77,24,-81,22,-71,12,-70,-6,-73);
- poly(light,-5,-79,10,-76,9,-73,0,-75);poly(light,15,-76,23,-79,20,-74,15,-73);
- plate(steel,0,-70,12,-68,21,-70,17,-61,7,-61);
- for(let j=7;j<17;j+=4)line(dark,1.8,j,-66,j,-63);
- oval(dark,-13,-74,7);oval(shade,-13,-74,5);oval(gold,-13,-74,3);
- arm(true);if(rear)arm(false);
- c.restore()
+ arm(false);
+ // Mask the baked-in gloves so the painted gauntlets can follow each hit.
+ c.save();c.translate(lean-45,-100);c.scale(100/224,100/224);
+ c.beginPath();c.moveTo(0,0);c.lineTo(164,0);c.lineTo(164,89);
+ c.lineTo(148,99);c.lineTo(135,127);c.lineTo(211,154);c.lineTo(211,226);
+ c.lineTo(0,226);c.lineTo(0,190);c.lineTo(69,150);c.lineTo(83,112);
+ c.lineTo(72,78);c.lineTo(0,66);c.closePath();c.clip();
+ c.drawImage(sheet,501*k,14*k,211*k,226*k,0,0,211,226);c.restore();
+ arm(true);c.restore()
 }

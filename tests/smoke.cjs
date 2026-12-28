@@ -167,6 +167,13 @@ for(const [format,rounds] of [['arcade',5],['cup',3],['survival',4]]){
 }
 assert(profile.played>=12&&profile.history.length>=12&&profile.coins>=200);
 accountDesk();closeDesk();
+for(const kind of ['team','coop','duel']){
+ start(kind);const edge=kind==='duel'?360:540;
+ for(map=0;map<maps.length;map++){resize();assert.equal(pads.at(-1)[1],edge);assert.equal(pads.at(-1)[0],-edge)}
+ map=0;resize();
+ if(kind!=='duel'){p.x=490;p.y=-2;p.ground=false;p.vy=180;run(4);assert(p.ground);assert(S*camera*edge<=W/2)}
+ map=0;resize();goHome()
+}
 for(const format of ['team','ffa']){
  start(format);assert(units.length===4);
  assert.equal(opponents(p).length,format==='team'?2:3);

@@ -53,8 +53,8 @@ function campaign(m,continuing){
  units=[p,b];pan=0;localSlot=0;
  if(m==='team'||m==='ffa'){
    const rest=shuffled(choice).filter(i=>i!==b.i);
-   p.x=-220;b.x=220;
-   units.push(spawn(rest[0],-68),spawn(rest[1],68))
+   const outer=m==='team'?355:220,inner=m==='team'?130:68;p.x=-outer;b.x=outer;
+   units.push(spawn(rest[0],-inner),spawn(rest[1],inner))
  }
  units.forEach((u,i)=>{u.slot=i;u.team=m==='team'?i%2:i});
  p.skin=profile.skins[choice];p.trim=profile.trims[choice];

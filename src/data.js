@@ -47,3 +47,18 @@ const moveHints=[
  ['Lift opponents in a sand tornado.','Summon a sand pillar that carries enemies skyward.'],
  ['Channel a black beam that launches enemies.','Pull enemies into a black star, then detonate it.']
 ];
+
+// Team matches stretch the walkable floor and ledges, keeping jump heights unchanged.
+function teamArena(){return mode==='team'||mode==='coop'}
+function arenaEdge(){return teamArena()?540:360}
+function arenaPads(index){
+ const edge=arenaEdge(),scale=edge/360;
+ const ledges=maps[index].ledges.map(([l,r,y])=>[l*scale,r*scale,y]);
+ return [...ledges,[-edge,edge,0]].sort((a,b)=>a[2]-b[2])
+}
+function teamCamera(fighters){
+ const live=fighters.filter(f=>!f.out&&!(f.returnTime>.66));
+ const high=Math.min(0,...live.map(f=>f.returnTime?-190:f.y));
+ const width=Math.max(arenaEdge(),...live.map(f=>Math.abs(f.x)))+Math.abs(pan)+62;
+ return Math.min(W/(2*S*width),(Y-54)/(S*Math.max(132-high,24-pads[0][2])))
+}

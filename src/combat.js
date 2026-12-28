@@ -43,7 +43,7 @@ function cpu(f,t){
  const skill=tactics[difficulty],dx=t.x-f.x,dy=t.y-f.y;
  const range=roster[f.i][4],distance=Math.abs(dx);
  const dir=distance>range*.71?Math.sign(dx):0;
- if(Math.abs(f.x)>360)return -Math.sign(f.x);
+ if(Math.abs(f.x)>arenaEdge())return -Math.sign(f.x);
  if(f.chase&&difficulty>=3&&f.move?.vertical===-1){
    f.queue={k:'jump',until:clock+.2};
    f.think=.17
@@ -97,7 +97,7 @@ function action(f,t,k,smart,vertical){
    tone(510);
  }else if(k==='jump'){
  if(f.ground||f.grace>0)jump(f);
- else if(Math.abs(Math.abs(f.x)-360)<24&&f.y>0&&f.y<82&&!f.wallLock){f.vx=Math.sign(f.x)*290;f.wallLock=.23;f.jumps=Math.max(1,f.jumps);jump(f,'wall')}
+ else if(Math.abs(Math.abs(f.x)-arenaEdge())<24&&f.y>0&&f.y<82&&!f.wallLock){f.vx=Math.sign(f.x)*290;f.wallLock=.23;f.jumps=Math.max(1,f.jumps);jump(f,'wall')}
  else if(f.jumps){f.jumps--;jump(f,'air')}
  else return false;
  }else if(k==='dodge'){
@@ -134,7 +134,7 @@ function action(f,t,k,smart,vertical){
  if(smart&&dist<(f.i===5?335:275))f.face=Math.sign(dx)||f.face;
  let angle=smart&&dist<(f.i===5?320:245)?Math.atan2(dy,Math.abs(dx)):vertical*.97;
  if(dive)angle=1.44;
- else if(recover){f.air=false;f.vy=-660;f.vx=(smart&&Math.abs(f.x)>320?-Math.sign(f.x):f.face)*340;angle=-1.1}
+ else if(recover){f.air=false;f.vy=-660;f.vx=(smart&&Math.abs(f.x)>arenaEdge()-40?-Math.sign(f.x):f.face)*340;angle=-1.1}
  else if(signature){f.specialCD=1.2;reach=[176,158,226,165,146,300,129,132,195,142,320][f.i];
    angle=[2,5,7,10].includes(f.i)?clamp(angle,-.49,.49):0}
  if(!dive&&!signature&&smart&&f.i!==5&&f.i!==10&&Math.abs(dx)<reach+(f.i===3?83:67)&&Math.abs(dx)>reach-10&&Math.abs(dy)<70&&!recover)f.approach=Math.min(f.i===3?64:48,Math.abs(dx)-reach+12);
@@ -311,8 +311,8 @@ function signatureTick(f,m){
  if(f.i===0&&n===0){
    m.start=f.x;
    const far=closest(f);
-   if(far&&Math.abs(far.x-f.x)<=m.reach+15)f.x=clamp(far.x+f.face*33,-349,349);
-   else f.x=clamp(f.x+f.face*109,-349,349)
+   if(far&&Math.abs(far.x-f.x)<=m.reach+15)f.x=clamp(far.x+f.face*33,11-arenaEdge(),arenaEdge()-11);
+   else f.x=clamp(f.x+f.face*109,11-arenaEdge(),arenaEdge()-11)
  }
  for(const t of opponents(f)){
    const x=(t.x-f.x)*f.face,y=t.y-f.y;
@@ -357,7 +357,7 @@ function projectile(f,t,dt){
      if(prev<=y&&w.y>=y&&w.x>=l&&w.x<=r){w.y=y-8;w.rest=true;break}
    }
  }
- if(w.time>3.2||Math.abs(w.x)>550||w.y>215||(w.rest&&Math.hypot(w.x-f.x,w.y-f.y)<60)){
+ if(w.time>3.2||Math.abs(w.x)>arenaEdge()+190||w.y>215||(w.rest&&Math.hypot(w.x-f.x,w.y-f.y)<60)){
    f.toss=null;tone(690);spark(f.x,f.y-38,roster[f.i][1],6)
  }
 }
@@ -375,7 +375,7 @@ function update(f,t,dt){
  }
  projectile(f,t,dt);
  if(f.flames)advanceFlames(f,dt);
- const smart=f.remote?f.auto:f!==p||assist,off=Math.abs(f.x)>360;
+ const smart=f.remote?f.auto:f!==p||assist,off=Math.abs(f.x)>arenaEdge();
  for(let k of ['stun','inv','cool','dash','drop','grace','flash','think','specialCD','hover','chase','trailTime','slam','jumpRing','wallLock','dashCarry','parry','counter','chaseDodge','landing','link','burn','frozen'])f[k]=Math.max(0,(f[k]||0)-dt);
  let dir=0,vertical=0;
  if(f.remote){
@@ -421,7 +421,7 @@ function update(f,t,dt){
  }
  }
  steer(f,dir,dt);
- if(smart&&!dir&&f.ground&&Math.abs(f.x)>332&&f.y===0)f.vx=0
+ if(smart&&!dir&&f.ground&&Math.abs(f.x)>arenaEdge()-28&&f.y===0)f.vx=0
  }else if(f.dummy&&f.stun<=0){
  f.vx+=(clamp((114-f.x)*3,-200,200)-f.vx)*dt*10
  }
@@ -458,14 +458,14 @@ function update(f,t,dt){
    f.vy+=dt*(f.vy<0?1640:1850);
    if(!f.stun&&!f.slam&&!f.move?.dive)f.vy=Math.min(f.vy,815)
  }
- f.wallSlide=!f.stun&&!f.dash&&Math.abs(Math.abs(f.x)-360)<21&&f.y>0&&f.y<72&&f.x*dir<0&&f.vy>0;
+ f.wallSlide=!f.stun&&!f.dash&&Math.abs(Math.abs(f.x)-arenaEdge())<21&&f.y>0&&f.y<72&&f.x*dir<0&&f.vy>0;
  if(f.wallSlide)f.vy=Math.min(145,f.vy);
  if(f.stun&&Math.hypot(f.vx,f.vy)>340&&Math.floor(clock*60)%2===0){
    fx.push({smoke:true,x:f.x,y:f.y-40,vx:-f.vx*.07,vy:-42,t:.32,color:'#fff'})
  }
  f.x+=f.vx*dt;f.y+=f.vy*dt;
- if(old>0&&old<68&&Math.abs(f.x)<360)f.x=(Math.sign(f.x)||1)*361;
- if(smart&&!f.dummy&&f.stun<=0&&f.y>0&&f.y<57&&Math.abs(f.x)>=360&&Math.abs(f.x)<380&&dir*f.x<0){f.x=Math.sign(f.x)*347;f.y=0;f.vy=0}
+ if(old>0&&old<68&&Math.abs(f.x)<arenaEdge())f.x=(Math.sign(f.x)||1)*(arenaEdge()+1);
+ if(smart&&!f.dummy&&f.stun<=0&&f.y>0&&f.y<57&&Math.abs(f.x)>=arenaEdge()&&Math.abs(f.x)<arenaEdge()+20&&dir*f.x<0){f.x=Math.sign(f.x)*(arenaEdge()-13);f.y=0;f.vy=0}
  let grounded=false;
  for(let [l,r,y] of pads)if(f.x>=l&&f.x<=r&&old<=y&&f.y>=y&&f.vy>=0&&(!y||!f.drop)){
  if(f.slam&&y===0){
@@ -479,8 +479,8 @@ function update(f,t,dt){
  }
  if(f.ground&&!grounded&&f.vy>=0)f.grace=.095;
  f.ground=grounded;
- if(Math.abs(f.x)>590||f.y>(mode==='train'?218:277)||f.y< -585){
- spark(clamp(f.x,-470,470),clamp(f.y,-300,150),'#ffde71',32);tone(70,.32);
+ if(Math.abs(f.x)>arenaEdge()+230||f.y>(mode==='train'?218:277)||f.y< -585){
+ spark(clamp(f.x,-arenaEdge()-110,arenaEdge()+110),clamp(f.y,-300,150),'#ffde71',32);tone(70,.32);
  if(mode==='train'&&drill){
    const scored=f===b;start('train');
    announce(scored?'KO  •  AGAIN':'TRY AGAIN',.8);
@@ -492,7 +492,7 @@ function update(f,t,dt){
 function knockout(f){
  const attacker=units[f.lastHitter];
  if(attacker&&clock-f.hitTime<6)attacker.kos++;
- const marker={ko:true,x:clamp(f.x,-435,435),y:clamp(f.y,-270,95),vx:0,vy:0,i:f.i,t:.64};
+ const marker={ko:true,x:clamp(f.x,-arenaEdge()-75,arenaEdge()+75),y:clamp(f.y,-270,95),vx:0,vy:0,i:f.i,t:.64};
  fx.push(marker);
  shake=10;freeze=.085;tone(69,.32);
  announce(roster[f.i][0]+'  •  KO',.75);
@@ -509,7 +509,7 @@ function knockout(f){
  const keep={handle:f.handle,slot:f.slot,team:f.team,remote:f.remote,auto:f.auto,inputX:0,inputY:0,kos:f.kos,skin:f.skin,trim:f.trim,energy:f.energy*.6};
  for(const key of Object.keys(f))delete f[key];
  Object.assign(f,fresh,keep,{inv:f.dummy?.18:.9});hits=0;
- if(!f.dummy)Object.assign(f,{returnTime:1.03,dropX:(f.team%2?1:-1)*(f.slot>=2?62:136),y:-325,ground:false})
+ if(!f.dummy)Object.assign(f,{returnTime:1.03,dropX:(f.team%2?1:-1)*(teamArena()?((mode==="coop"?f.slot===1||f.slot===2:f.slot>=2)?130:300):(f.slot>=2?62:136)),y:-325,ground:false})
 }
 function step(dt){
  if(freeze>0){freeze-=dt;return}
@@ -522,7 +522,7 @@ function step(dt){
  const live=units.filter(f=>!f.out&&!(f.returnTime>.66));
  const high=Math.min(0,...live.map(f=>f.returnTime?-190:f.y)),wide=Math.max(0,...live.map(f=>Math.abs(f.x)));
  const top=Math.max(132-high,-pads[0][2]+24);
- const target=Math.min(1.06,(Y-54)/(S*top),W/(2*S*(wide+75)));
+ const target=teamArena()?teamCamera(live):Math.min(1.06,(Y-54)/(S*top),W/(2*S*(wide+75)));
  camera+=(target-camera)*Math.min(1,dt*(camera>target?16:4));
  pan+=(clamp(live.reduce((sum,f)=>sum+f.x,0)/Math.max(1,live.length)*.22,-50,50)-pan)*dt*5;
  ageEffects(dt)
@@ -575,7 +575,7 @@ function ultimateTick(f,m){
  m.pulse=n;
  const r=m.reach, last=n===beats.length-1;
  const focus=m.origin+f.face*m.mark;
- if(f.i===0)f.x=last?m.origin:clamp(m.origin+f.face*r,-350,350);
+ if(f.i===0)f.x=last?m.origin:clamp(m.origin+f.face*r,10-arenaEdge(),arenaEdge()-10);
  for(const t of opponents(f)){
    const x=(t.x-m.origin)*f.face,y=t.y-m.baseY;
    // Cast coordinates stay fixed so stepping out of a marked area works.

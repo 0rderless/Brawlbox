@@ -285,9 +285,9 @@ function beginCloud(room,data,slot){
  localSlot=slot;connected=true;window.bbHosting=!slot;
  units=[spawn(host.id,-130),spawn(guest.id,130)];
  if(coop){
-   difficulty=4;units[0].x=-220;units[1].x=-70;units[1].face=1;
+   difficulty=4;units[0].x=-355;units[1].x=-130;units[1].face=1;
    const ids=shuffled(host.id).filter(id=>id!==guest.id);
-   units.push(spawn(ids[0],80),spawn(ids[1],220))
+   units.push(spawn(ids[0],130),spawn(ids[1],355))
  }
  units.forEach((u,i)=>{u.slot=i;u.team=coop?Number(i>1):i});
  p=units[slot];b=units[1-slot];p.skin=profile.skins[p.i];p.trim=profile.trims[p.i];
@@ -340,7 +340,7 @@ function beginCloud(room,data,slot){
        const old=p;units=d.units;p=units[1];b=units[0];
        p.hold=old.hold;p.charge=old.charge;p.skin=profile.skins[p.i];p.trim=profile.trims[p.i];
        clock=d.clock;intro=d.intro;pan=d.pan;shake=d.shake;fx=d.fx.filter(q=>!q.ko||Number.isInteger(q.i)&&roster[q.i]);
-       camera=Math.min(1.06,(Y-54)/(S*Math.max(132-Math.min(0,...units.map(u=>u.y)),-pads[0][2]+24)),W/(2*S*(Math.max(...units.map(u=>Math.abs(u.x)))+75)));
+       camera=coop?teamCamera(units):Math.min(1.06,(Y-54)/(S*Math.max(132-Math.min(0,...units.map(u=>u.y)),-pads[0][2]+24)),W/(2*S*(Math.max(...units.map(u=>Math.abs(u.x)))+75)));
        if(d.notice)announce(d.notice,.2);
        if(d.winner!==undefined&&!over){over=true;finishFight(units.find(u=>u.team===d.winner),p.team===d.winner)}
      }catch{fail(Error('Invalid match data'))}

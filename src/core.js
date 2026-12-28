@@ -48,7 +48,7 @@ function resize(){
  if(map===1)box(gradient(0,H,'#1b094dcb','#ea549198','#ff904184'),0,0,W,H);
  if(map===2)box(gradient(0,H,'#06236c99','#4e52bb40','#5132b872'),0,0,W,H);
  c=ctx;
- pads=[...maps[map].ledges,[-360,360,0]].sort((a,b)=>a[2]-b[2]);
+ pads=arenaPads(map);
 }
 window.onresize=resize;
 window.visualViewport?.addEventListener('resize',()=>{

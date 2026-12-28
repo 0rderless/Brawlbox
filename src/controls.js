@@ -52,6 +52,7 @@ function start(m,continuing=false){
  clear();noticeEnd=0;camera=1;mode=m;paused=over=false;hits=best=damage=freeze=shake=0;fx=[];
  p=spawn(choice,-114);b=spawn((choice+1+Math.floor(Math.random()*(roster.length-1)))%roster.length,114,m==='train');
  campaign(m,continuing);
+ pads=arenaPads(map);if(teamArena())camera=teamCamera(units);
  $('home').hidden=$('panel').hidden=true;$('play').hidden=false;$('reset').hidden=!b.dummy;
  $('drill').hidden=!b.dummy;
  if(b.dummy)trainingSetup();
