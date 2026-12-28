@@ -47,10 +47,11 @@ const frames=[
  [[0,170,164,166],[170,170,151,166],[332,170,161,166],[508,170,156,166],[678,170,166,166]],
  [[0,341,164,167],[170,341,153,167],[324,341,168,167],[493,341,175,167],[669,341,181,167]]
 ];
-const extraSheets=['wave','wave-more','charge','classic-more','ontro-more','zuri','puncher','cobra','warden'].map(name=>{
+const extraSheets=['wave','wave-more','charge','classic-more','ontro-more','zuri','puncher','cobra','warden','hawa'].map(name=>{
  const img=new Image();img.src='art/'+name+'.webp?v=6.1';return img
 });
 function pose(i,row,x,y,h){
+ if(i===13)return hawa(x,y,h,row);
  if(i===5||i===11||i===12){trioPose(i,row,x,y,h);return}
  if(i===7){metalMan(row,x,y,h);return}
  if(i===10){
@@ -116,7 +117,7 @@ function ready(){
 heroes.onload=motion.onload=ontro.onload=ready;
 heroes.onerror=motion.onerror=ontro.onerror=()=>{$('gear').textContent='Fighter art failed to load. Reload to retry.'};
 for(const img of extraSheets){img.onload=ready;img.onerror=heroes.onerror}
-ontro.src='art/ontro.webp?v=6.1-recoil';
+ontro.src='art/ontro.webp?v=6.2-hawa';
 heroes.src='art/heroes.webp';
 motion.src='art/motion.webp';
 
@@ -190,7 +191,7 @@ function stage(){
  }
 }
 
-const fighterHeight=[97,98,95,101,96,102,99,101,97,102,100,97,107];
+const fighterHeight=[97,98,95,101,96,102,99,101,97,102,100,97,107,100];
 // Lux's run uses one registered torso and separate thigh, shin and boot pivots.
 // The contact phase travels backwards at ground speed (144 world units per cycle).
 function luxRun(phase,h){
@@ -300,6 +301,11 @@ function fighter(f){
    for(let dx of [-8,8])box('#ffdb76',dx-2,-65,4,4);
    for(let j=4;j;j--)oval([0,'#e63737','#fff4dc','#ea4348',ink][j],0,-30,j*5);
    box(ink,-21,-8,42,8);c.restore();return
+ }
+ if(i===13){
+   if(f.skin)c.filter='hue-rotate('+f.skin+'deg) saturate(1.3)';
+   hawa(0,0,100,f.stun?5:Math.abs(vx)>92?1:0,m,f);
+   c.restore();return
  }
  if(i===4&&m&&!m.signature&&!m.ultimate&&!f.toss&&!f.stun){
    if(f.skin)c.filter='hue-rotate('+f.skin+'deg) saturate(1.3)';
@@ -499,6 +505,7 @@ function grasp(i,x,y,angle,a,scale=1,back=false){
  c.restore()
 }
 function portraitGear(i,x,y,h,a){
+ if(i===13)return;
  if(i>=11){c.save();c.translate(x,y);c.scale(h/100,h/100);linkedGear(i,0,null,a,true);c.restore();return}
  if(!grips[i])return;
  const k=h/fighterHeight[i];
@@ -692,3 +699,83 @@ function linkedGear(i,row,m,accent,portrait=false,scale=1){
  c.restore()
 }
 
+
+// The waist stays attached to a grounded coil. Only the free end uncoils to strike.
+function hawa(x,y,h,row,m=null,f=null){
+ const sheet=extraSheets[9],cell=sheet.naturalWidth/2;
+ if(!cell)return;
+ const moving=row===1,phase=clock*(moving?11:3),wave=Math.sin(phase);
+ const age=m?m.t-m.wind:0,spin=m&&(m.signature||m.ultimate);
+ const extend=m?clamp(m.t/m.wind,0,1)*clamp((m.end-m.t)/(spin?.12:.11),0,1):0;
+ const turn=spin?Math.max(0,age)*tau/(m.ultimate?.12:.11):0;
+ const pose=spin?3:m&&age>=0&&extend>.3?2:moving?1:0;
+ const waistX=wave*(moving?4:1)+(m?extend*4:0),waistY=-46+wave*(moving?1.5:.8);
+ const reach=m?.reach||0;
+ const angle=spin?0:(m?.angle||0)+(m?.chain===2?1:-1)*clamp(-age*9,-.5,1);
+ const float=f&&!f.ground?-7:0;
+ const tipX=spin?reach*Math.cos(turn):reach*Math.cos(angle);
+ const tipY=spin?-40+Math.sin(turn)*32:-42+reach*Math.sin(angle);
+ const mix=(a,b)=>a+(b-a)*extend;
+ const ex=mix(-37+wave*4,tipX),ey=mix(-65+wave*4,tipY);
+ c.save();c.translate(x,y);c.scale(h/100,h/100);c.lineCap='round';
+ function tail(points,start,end,rings){
+   const [a,b,d,e,g,k,l,n]=points;
+   const path=[];
+   for(let j=0;j<=24;j++){
+     const t=j/24,u=1-t;
+     path.push([a*u**3+3*d*t*u*u+3*g*t*t*u+l*t**3,b*u**3+3*e*t*u*u+3*k*t*t*u+n*t**3,start+(end-start)*t])
+   }
+   // Follow the curve normal so the belly and scales turn with the tail.
+   const edge=path.map(([px,py,w],j)=>{
+     const prev=path[Math.max(0,j-1)],next=path[Math.min(24,j+1)];
+     const dx=next[0]-prev[0],dy=next[1]-prev[1],len=Math.hypot(dx,dy)||1;
+     return offset=>[px-dy*w*offset/len,py+dx*w*offset/len]
+   });
+   function band(color,lo,hi){
+     c.fillStyle=color;c.beginPath();
+     for(const at of edge)c.lineTo(...at(lo));
+     for(let j=24;j>=0;j--)c.lineTo(...edge[j](hi));
+     c.closePath();c.fill()
+   }
+   band('#061c20',-.5,.5);band('#006347',-.435,.435);
+   band('#07a26a',-.19,.4);band('#56e29c',.22,.31);
+   if(rings&&ex>anchor)band('#c2e95c',.23,.42);
+   else band('#c2e95c',-.42,-.23);
+   for(let j=2;j<22;j+=3){
+     line('#073f39aa',.65,...edge[j](-.4),...edge[j+1](-.18),...edge[j](.15),...edge[j+1](.36))
+   }
+   if(rings)for(const j of [18,20]){
+     const [px,py,w]=path[j],[qx,qy]=path[j+1];
+     c.save();c.translate(px,py);c.rotate(Math.atan2(qy-py,qx-px));
+     line('#372019',4,0,-w*.5,0,w*.5);line('#ffc631',2.8,0,-w*.5,0,w*.5);
+     line('#fff6ac',1.6,0,-w*.4,0,-w*.15);c.restore()
+   }
+ }
+ const anchor=-24+wave*(moving?6:1);
+ const whip=()=>tail([anchor,-13+float,mix(-58,ex*.3),mix(-19,ey+32),mix(-63,ex*.76),mix(-53,ey-22),ex,ey],18,1,true);
+ const front=spin?Math.sin(turn)>0:extend>.4;
+ if(spin&&age>=0){
+   c.save();c.translate(0,-40);c.scale(1,32/reach);
+   for(let j=0;j<12;j++){
+     c.beginPath();c.arc(0,0,reach*extend,turn-j*.26-.28,turn-j*.26);
+     c.globalAlpha=(12-j)/15;c.lineWidth=9;c.strokeStyle=f?.trim||'#60ffbb';c.stroke()
+   }
+   c.restore()
+ }
+ oval('#062720',anchor,-13+float,9.5);oval('#00895c',anchor,-13+float,8);
+ if(!front)whip();
+ tail([waistX,waistY,waistX+14,-15+float,6,-8+float,anchor,-13+float],21,19,false);
+ const [bx,by]=[[355,406],[303,444],[265,425],[330,427]][pose];
+ c.save();c.translate(waistX,waistY);
+ c.rotate(row===5?-.26:spin?.15*Math.sin(turn):m?.strong?-.23*(1-extend):0);
+ const s=.132;
+ if(pose===2){
+   c.fillStyle='#004436';c.fillRect((112-bx)*s,(198-by)*s,89*s,67*s);
+   c.beginPath();c.rect(-bx*s,-by*s,640*s,640*s);
+   c.rect((113-bx)*s,(199-by)*s,87*s,65*s);c.clip('evenodd')
+ }
+ c.drawImage(sheet,pose%2*cell,Math.floor(pose/2)*cell,cell,cell,-bx*s,-by*s,640*s,640*s);
+ c.restore();
+ if(front)whip();
+ c.restore()
+}

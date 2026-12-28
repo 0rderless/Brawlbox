@@ -91,7 +91,7 @@ async function api(req,d){
  }
  if(d.op==='leave'){leave(name);return {}}
  if(['create','join','ranked'].includes(d.op)){
-   check(Number.isInteger(d.id)&&d.id>=0&&d.id<13,'Invalid fighter');
+   check(Number.isInteger(d.id)&&d.id>=0&&d.id<14,'Invalid fighter');
    leave(name);
    let room;
    if(d.op==='join'){

@@ -4,9 +4,9 @@ const events={},windowMock={addEventListener:(type,fn)=>events[type]=fn,requestA
 const els={},el=()=>({children:[],listeners:{},addEventListener(k,f){this.listeners[k]=f},replaceChildren(){this.children=[]},setAttribute(){},setPointerCapture(){},offsetWidth:60,offsetHeight:60,getBoundingClientRect(){return {left:0,top:0}},style:{setProperty(){}},className:"",classList:fake,append(...a){this.children.push(...a)},getContext:()=>fake})
 let document={getElementById:id=>els[id]??=el(),createElement:el,querySelectorAll:()=>[]}
 vm.runInNewContext(['data','core','league','art','controls','combat','setup','scene'].map(n=>require('fs').readFileSync('src/'+n+'.js','utf8')).join('\n')+`
-assert.equal($('cards').children.length,13);
+assert.equal($('cards').children.length,14);
 assert.equal($('cards').children[5].children[1],'ONTRO');
-assert(ontro.src.endsWith('ontro.webp?v=6.1-recoil'));
+assert(ontro.src.endsWith('ontro.webp?v=6.2-hawa'));
 $('cards').children[5].onclick();
 assert.equal(choice,5);assert($('gear').textContent.includes('Dual pistols'));
 for(const strong of [false,true])for(const face of [-1,1]){
@@ -89,7 +89,7 @@ for(const setting of [false,true]){
    assert(b.vy<0&&notice==='BOUNCE','floor bounce');
    drill=0;start('train');p.x=150;b.x=210;p.y=b.y=-112;
    request('spike');run(18);assert(b.y> -112&&b.vy>0,'platform spike');
-   start('train');flick(52,3);run(4);assert([5,7,10].includes(choice)?p.move.signature:p.toss,'throw or crossfire');
+   start('train');flick(52,3);run(4);assert([5,7,10,13].includes(choice)?p.move.signature:p.toss,'throw or crossfire');
  }
 }
 console.log('All thirteen loadouts passed swipe, chase, bounce, platform and KO tests with Assist on and off')
@@ -172,7 +172,7 @@ events.touchcancel(finger('touchcancel',9,200,167));
 assert(!dragging&&currentLayout().attack[0]<.4);
 $('cancelHud').onclick();
 assert(currentLayout().attack[0]>.5);
-console.log('Thirteen cards, Ontro selection and touch dragging of all eight HUD elements passed');
+console.log('Fourteen cards, Ontro selection and touch dragging of all eight HUD elements passed');
 console.log('Passed selection, Ontro range, aerial movement, HUD dragging, saving, rotation, cancel and reset')
 choice=0;difficulty=1;map=0;resize();assist=true;drill=0;
 for(const [format,rounds] of [['arcade',5],['cup',3],['survival',4]]){
@@ -213,7 +213,10 @@ for(choice=0;choice<roster.length;choice++){
  start('train');p.x=50;p.energy=100;request('ultimate');run(1);for(let frame=0;frame<168&&p.move&&p.move.pulse<ultimateBeats[choice].length-1;frame++)run(1);
  assert.equal(p.energy,0);assert.equal(b.percent,ultimates[choice][2],'ultimate '+choice+' did '+b.percent)
 }
-for(choice of [6,9]){
+choice=13;start("train");p.x=50;
+for(const k of ["light","light","special"]){request(k);run(23)}
+assert(p.move?.signature);run(74);assert.equal(p.landed,7);assert.equal(b.percent,28);
+for(choice of [6,9,13]){
  start('team');p.x=0;
  for(const u of units.slice(1)){u.think=9;u.x=u.slot===1?48:-48}
  request('special');run(16);assert(units[1].percent>0&&units[3].percent>0&&!units[2].percent)
