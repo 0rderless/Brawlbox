@@ -289,4 +289,18 @@ assert.equal($('left').entries[0].value.textContent,'50%');
 assert.equal($('right').entries[0].value.textContent,'100%');
 assert.equal($('right').entries[1].value.textContent,'150%');
 console.log('Infinite respawns, KO totals and four-player team and co-op portraits passed');
+
+goHome();choice=0;start('team');p.x=0;b.x=40;
+strike(p,b,{power:19,angle:0,reach:90});
+assert.equal(p.landed,1);assert.equal(p.dealt,19);assert.equal(b.taken,19);
+knockout(b);assert.equal(p.kos,1);assert.equal(b.falls,1);assert.equal(b.taken,19);
+knockout(b);assert.equal(b.accidents,1);
+knockout(b);units[3].lives=1;knockout(units[3]);result();
+const board=$('scoreboard');assert.equal(board.children.length,4);
+assert(board.children.slice(0,2).every(card=>card.className.includes('winner')));
+assert.equal(board.children[0].children[8].children[0].textContent,19);
+assert.equal(board.children[2].children[9].children[0].textContent,19);
+goHome();start('infiniteTeam');panel('Paused');assert(!board.hidden&&board.children.length===4);
+goHome();start('duel');panel('Paused');assert(board.hidden);
+console.log('Scoreboard checked for damage, hits, falls, self-KOs, team winners and infinite matches');
 `,{window:windowMock,performance,events,Image:class {naturalWidth=1619;width=1672;height=941},fake,document,assert,console,innerWidth:844,innerHeight:390,devicePixelRatio:2,requestAnimationFrame(){},onresize:null,onpointerup:null,onpointerdown:null,onpointermove:null,onpointercancel:null,onkeydown:null,onkeyup:null,onblur:null})

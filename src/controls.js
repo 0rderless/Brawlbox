@@ -75,6 +75,14 @@ function panel(label){
  if(connected&&!over){if(confirm('Leave this match and forfeit?'))goHome();return}
  paused=true;clear();$('panel').hidden=false;$('title').textContent=label;
  $('help').innerHTML=over?'Three stocks • '+maps[map].name:'<b>'+roster[choice][3]+'</b> · '+moveHints[choice][0]+'<br><b>'+ultimates[choice][0]+'</b> · '+moveHints[choice][1]+'<br><br>Use the stick to move. Jump from the ground, then jump twice in the air. Push down to fast-fall. Tap Attack for combos or hold for a heavy hit. Swipe Attack ↑ to launch, ↓ to spike or sideways to throw (Ontro fires a burst). Jump after a launcher to chase. Air Special recovers, or dive with Down + Special.<br><br>Dodge just before impact to parry. Hold Special to charge. Swipe Special in any direction to aim. Tap it at full power for an ultimate. Dodge after a hit to chase.<br><br>WASD / arrows · Space jump · J attack · U launch · O spike · K special · L dodge · I throw · Esc pause';
+ const live=!!mode&&infiniteMatch()&&!over;
+ $('panel').classList.toggle('results',over||live);
+ $('scoreboard').hidden=!over&&!live;
+ if(over||live){
+   scoreBoard(live);
+   if(live)$('help').textContent=stageLabel()+' • '+maps[map].name;
+ }
+ $('panel').scrollTop=0;
  $('resume').textContent=over?'Rematch':mode?'Resume':'Got it'
 }
 $('train').onclick=()=>showPicker(true,'train');$('duel').onclick=()=>['online','ranked','quick','coop','friends'].includes(selectedMode)?lobby(selectedMode):showPicker(true,selectedMode);$('reset').onclick=()=>start('train');

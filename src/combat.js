@@ -8,7 +8,7 @@ const tactics=[
 ];
 
 function spawn(i,x,dummy=false,lives=3){
- return {slot:0,team:0,energy:0,parry:0,counter:0,landing:0,chaseDodge:0,kos:0,i,x,y:0,dummy,lives,face:x>0?-1:1,vx:0,vy:0,ground:true,jumps:2,air:true,percent:0,stun:0,flash:0,chain:0,last:-9,cool:0,dash:0,inv:0,drop:0,think:0,grace:0}
+ return {slot:0,team:0,energy:0,parry:0,counter:0,landing:0,chaseDodge:0,kos:0,falls:0,accidents:0,dealt:0,taken:0,landed:0,i,x,y:0,dummy,lives,face:x>0?-1:1,vx:0,vy:0,ground:true,jumps:2,air:true,percent:0,stun:0,flash:0,chain:0,last:-9,cool:0,dash:0,inv:0,drop:0,think:0,grace:0}
 }
 
 function spark(x,y,color,n=10){
@@ -229,6 +229,7 @@ function strike(f,t,m){
    freeze=.05;spark((f.x+t.x)/2,f.y-46,'#fff293',28);tone(800);announce('CLASH');return
  }
  const owner=f.owner||f;
+ owner.dealt+=m.power;owner.landed++;t.taken+=m.power;
  t.lastHitter=owner.slot;t.hitTime=clock;
  if(!m.ultimate)owner.energy=Math.min(100,owner.energy+m.power*1.25);
  t.energy=Math.min(100,t.energy+m.power*.72);
@@ -544,13 +545,15 @@ function update(f,t,dt){
 }
 function knockout(f){
  const attacker=units[f.lastHitter];
- if(attacker&&clock-f.hitTime<6)attacker.kos++;
+ f.falls++;
+ if(attacker&&attacker!==f&&clock-f.hitTime<6)attacker.kos++;
+ else f.accidents++;
  const marker={ko:true,x:clamp(f.x,-arenaEdge()-75,arenaEdge()+75),y:clamp(f.y,-270,95),vx:0,vy:0,i:f.i,t:.64};
  fx.push(marker);
  shake=10;freeze=.085;tone(69,.32);
  announce(roster[f.i][0]+'  •  KO',.75);
  if(mode!=='train'&&!infiniteMatch()&&--f.lives<=0){
-   f.out=true;f.move=null;
+   f.place=units.filter(u=>!u.out).length;f.out=true;f.move=null;
    const remaining=units.filter(u=>!u.out);
    if(new Set(remaining.map(u=>u.team)).size<=1){
      const winner=remaining[0];
@@ -559,7 +562,7 @@ function knockout(f){
    return
  }
  const fresh=spawn(f.i,f.slot%2?114:-114,f.dummy,f.lives);
- const keep={handle:f.handle,slot:f.slot,team:f.team,remote:f.remote,auto:f.auto,inputX:0,inputY:0,kos:f.kos,skin:f.skin,trim:f.trim,energy:f.energy*.6};
+ const keep={handle:f.handle,slot:f.slot,team:f.team,remote:f.remote,auto:f.auto,inputX:0,inputY:0,kos:f.kos,falls:f.falls,accidents:f.accidents,dealt:f.dealt,taken:f.taken,landed:f.landed,skin:f.skin,trim:f.trim,energy:f.energy*.6};
  for(const key of Object.keys(f))delete f[key];
  Object.assign(f,fresh,keep,{inv:f.dummy?.18:.9});hits=0;
  if(!f.dummy)Object.assign(f,{returnTime:1.03,dropX:(f.team%2?1:-1)*(teamArena()?((mode==="coop"?f.slot===1||f.slot===2:f.slot>=2)?130:300):(f.slot>=2?62:136)),y:-325,ground:false})

@@ -98,6 +98,7 @@ async function poll(gen,kind){
    }
    const prior=p;
    units=state.units;p=units[localSlot];b=units[1-localSlot];
+   units.forEach((u,i)=>u.handle=state.names[i]);
    p.hold=prior.hold;p.charge=prior.charge;p.trim=profile.trims[p.i];p.skin=profile.skins[p.i];
    if(p.flash>0&&!prior.flash)tone(110);
    clock=state.clock;camera=state.camera;pan=state.pan;fx=state.fx;shake=state.shake;

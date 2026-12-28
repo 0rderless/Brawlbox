@@ -160,7 +160,6 @@ button:not(.gold){background-color:#0b2247}
 #deskBody input{background:#0b182d;user-select:text;-webkit-user-select:text;font-size:16px;width:100%;touch-action:auto}
 #deskBody span{display:block;font-size:12px;color:#8eddfb;font-weight:600;margin-top:3px}
 #deskBody .wide{grid-column:1/-1}
-#resultArt{height:min(19vh,146px);width:auto}
 #touch #special{background:linear-gradient(to top,#eea518 var(--energy,0%),#7121b6d9 var(--energy,0%))!important}
 @media(orientation:landscape) and (max-height:500px){
  #cards{width:108vh;margin-top:.7vh}
@@ -271,4 +270,31 @@ canvas#game,section,#panel{width:var(--screen-width,100%);height:var(--screen-he
  #hud.four~#readout:not(.placed){margin-top:55px}
  #hud.four~#callout{top:calc(max(8px,env(safe-area-inset-top)) + 132px)}
  #hud button{padding:0 8px}
+}
+#panel.results{
+ background:radial-gradient(ellipse at top,#184878e8,#07152bf5 75%);
+ gap:clamp(6px,1.4vh,15px)
+}
+.results #title{margin-bottom:0;font:italic 1000 clamp(24px,5vh,48px)/1 system-ui;text-transform:uppercase;color:#ffe57d;text-shadow:0 3px #78461d,0 6px #06142e}
+#scoreboard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(6px,1.3vw,15px);width:min(94%,440px)}
+#scoreboard.squads{grid-template-columns:repeat(4,minmax(0,1fr));width:min(94%,840px)}
+.scoreCard{background:linear-gradient(#243b62,#0c1a34 50%);border:2px solid var(--side);border-radius:14px;box-shadow:0 4px #050e23;overflow:hidden;padding-bottom:6px}
+.scoreCard.winner{border-color:#ffcf52;box-shadow:0 4px #9b551b,0 0 17px #ffbe343d}
+.scoreCard header{background:var(--side);font-weight:1000;font-size:clamp(11px,1.9vh,16px);color:#091733;padding:3px}
+.scoreCard.winner header{background:linear-gradient(110deg,#ffb838,#fff4a1,#ffbf35)}
+.scoreCard canvas{display:block;margin:auto;width:100%;height:clamp(65px,19vh,162px);object-fit:contain;background:radial-gradient(ellipse at 50% 85%,var(--side),transparent 69%)}
+.scoreCard strong,.scoreCard small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 5px}
+.scoreCard strong{font-size:clamp(12px,2vh,17px)}
+.scoreCard small{letter-spacing:.6px;color:var(--side);font-size:11px;margin-bottom:5px}
+.scoreCard div{display:flex;justify-content:space-between;padding:2px 8%;font:600 clamp(11px,1.85vh,15px)/1.3 system-ui;color:#c3d6f0}
+.scoreCard div:nth-of-type(odd){background:#ffffff0b}
+.scoreCard b{color:white;font-variant-numeric:tabular-nums}
+.scoreCard div:first-of-type b{color:#ffdf6d}
+.results #help{font-weight:700;color:#ffeaa1}
+@media(max-width:540px){#scoreboard.squads{grid-template-columns:repeat(2,minmax(0,1fr))}.squads .scoreCard canvas{height:82px}}
+@media(max-height:460px) and (orientation:landscape){
+ .results #title{font-size:22px}.scoreCard canvas{height:15vh}
+ .scoreCard div{padding:1px 7%;line-height:1.1}.scoreCard small{margin-bottom:2px}
+ #panel.results{padding-top:calc(6px + env(safe-area-inset-top));gap:5px}
+ .results .row button{min-height:34px}
 }

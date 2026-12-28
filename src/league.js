@@ -60,7 +60,7 @@ function campaign(m,continuing){
  units.forEach((u,i)=>{u.slot=i;u.team=teamed?i%2:i});
  p.skin=profile.skins[choice];p.trim=profile.trims[choice];
  intro=m==='train'?0:1.05;ending=0;champion=null;
- $('resultArt').hidden=true;
+ $('scoreboard').hidden=true;
 
 }
 function finishFight(winner,success){
@@ -86,10 +86,7 @@ function result(){
  else difficulty=series.level;
  series.next=next;
  panel(label);
- const art=$('resultArt');art.hidden=false;c=art.getContext('2d');c.clearRect(0,0,170,146);
- if(champion)pose(champion.i,6,85,145,142);
- c=ctx;
- $('help').textContent=info+' • '+p.kos+' KO • +'+gain+' coins • Mastery '+(1+Math.floor(profile.xp[p.i]/100));
+ $('help').textContent=info+' • '+maps[map].name+' • +'+gain+' coins • Mastery '+(1+Math.floor(profile.xp[p.i]/100));
  $('resume').textContent=next?'Next fight':connected?'Lobby':'Rematch';
  if(connected){connected=false;series.network=true}
 }
@@ -103,7 +100,7 @@ function goHome(){
  if(connected)disconnect();
  if(series)difficulty=series.level;
  clear();intro=ending=0;mode='';over=paused=false;
- $('resultArt').hidden=$('panel').hidden=$('play').hidden=true;
+ $('scoreboard').hidden=$('panel').hidden=$('play').hidden=true;
  $('home').hidden=false;
  refreshSettings();if(typeof hub==="function")hub()
 }
@@ -150,4 +147,35 @@ function accountDesk(){
  }
  item('Match history',profile.history.length?'Last '+profile.history.length+' fights':'Finish a fight to start your record');
  for(const h of profile.history)item((h.win?'Win':'Loss')+' · '+h.fighter,h.mode+' · '+h.stage+' · '+h.ko+' KO')
+}
+
+function scoreBoard(live){
+ const board=$('scoreboard');
+ board.replaceChildren();board.hidden=false;
+ board.classList.toggle('squads',units.length===4);
+ const rank=u=>live?0:u.team===champion?.team?1:mode==='ffa'?u.place||units.length:2;
+ const ordered=[...units].sort((a,b)=>rank(a)-rank(b)||a.team-b.team||a.slot-b.slot);
+ function add(parent,tag,text){
+   const el=document.createElement(tag);el.textContent=text;parent.append(el);return el
+ }
+ for(const u of ordered){
+   const winner=rank(u)===1;
+   const card=add(board,'article','');
+   card.className='scoreCard'+(winner?' winner':'');
+   const side=teamArena()?(u.team===p.team?'#58dcff':'#ff8582'):roster[u.i][1];
+   card.style.setProperty('--side',side);
+   const place=live?'P'+(u.slot+1):['','1st','2nd','3rd','4th'][rank(u)];
+   add(card,'header',place+(teamArena()?(u.team===p.team?' · ALLIES':' · RIVALS'):''));
+   const art=add(card,'canvas','');art.width=220;art.height=180;
+   const old=c;c=art.getContext('2d');
+   if(u.skin)c.filter='hue-rotate('+u.skin+'deg) saturate(1.3)';
+   pose(u.i,winner?6:0,110,177,170);
+   c=old;
+   add(card,'strong',u===p?'YOU':u.handle||'BOT '+(u.slot+1));
+   add(card,'small',roster[u.i][0]);
+   for(const [label,num] of [['KOs',u.kos],['Falls',u.falls],['Self-KOs',u.accidents],['Hits',u.landed],['Dmg dealt',u.dealt],['Dmg taken',u.taken]]){
+     const line=add(card,'div',label);
+     add(line,'b',Number.isFinite(num)?Math.round(num):'–')
+   }
+ }
 }
