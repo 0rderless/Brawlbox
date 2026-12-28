@@ -6,7 +6,7 @@ let document={getElementById:id=>els[id]??=el(),createElement:el,querySelectorAl
 vm.runInNewContext(['data','core','league','art','controls','combat','setup','scene'].map(n=>require('fs').readFileSync('src/'+n+'.js','utf8')).join('\n')+`
 assert.equal($('cards').children.length,13);
 assert.equal($('cards').children[5].children[1],'ONTRO');
-assert(ontro.src.endsWith('ontro.webp?v=6.1-hooks'));
+assert(ontro.src.endsWith('ontro.webp?v=6.1-dual'));
 $('cards').children[5].onclick();
 assert.equal(choice,5);assert($('gear').textContent.includes('Dual pistols'));
 function run(n){for(let i=0;i<n&&!paused;i++)step(1/120);render(1)}
@@ -341,9 +341,18 @@ for(const face of [-1,1]){
  choice=11;start('train');p.x=0;b.x=face*98;p.face=face;
  action(p,b,'light',false,0);update(p,b,.06);
  assert.equal(p.landed,1);assert.equal(b.percent,4);
- const first=cobraSwing(p.move,0),second=cobraSwing(p.move,p.move.hookGap);
- assert(first[0].x>first[1].x+20&&second[1].x>second[0].x+20);
+ const original=grasp;
+ function sampleWeapons(i,time){
+   const angles=[];
+   grasp=(id,x,y,angle)=>{assert.equal(id,i);angles.push(angle)};
+   drawGear({i,move:{...p.move,t:time}},2,false,'#ffffff',fighterHeight[i]);
+   grasp=original;return angles
+ }
+ for(const time of [.02,.055,.1,.15,.22]){
+   const angles=sampleWeapons(11,time);
+   assert.equal(angles.length,2);assert.deepEqual(angles,sampleWeapons(6,time))
+ }
  update(p,b,.112);assert.equal(p.landed,2);assert.equal(b.percent,9)
 }
-console.log('Ball travel, outer edge, misses and alternating nunchuck hooks passed')
+console.log('Ball travel, outer edge, misses and shared dual weapon animation passed')
 `,{window:windowMock,performance,events,Image:class {naturalWidth=1619;width=1672;height=941},fake,document,assert,console,innerWidth:844,innerHeight:390,devicePixelRatio:2,requestAnimationFrame(){},onresize:null,onpointerup:null,onpointerdown:null,onpointermove:null,onpointercancel:null,onkeydown:null,onkeyup:null,onblur:null})

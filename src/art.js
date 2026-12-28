@@ -116,7 +116,7 @@ function ready(){
 heroes.onload=motion.onload=ontro.onload=ready;
 heroes.onerror=motion.onerror=ontro.onerror=()=>{$('gear').textContent='Fighter art failed to load. Reload to retry.'};
 for(const img of extraSheets){img.onload=ready;img.onerror=heroes.onerror}
-ontro.src='art/ontro.webp?v=6.1-hooks';
+ontro.src='art/ontro.webp?v=6.1-dual';
 heroes.src='art/heroes.webp';
 motion.src='art/motion.webp';
 
@@ -290,80 +290,6 @@ function luxAttack(f,color){
  grasp(4,x+25*Math.cos(angle),y+25*Math.sin(angle),angle,color,.82)
 }
 
-// Lead and rear hooks wind up on opposite sides. The free baton trails
-// the wrist through the arc, then folds back as the hand returns to guard.
-function cobraSwing(m,age){
- const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
- const interval=m.signature?(m.interval||.0675):m.ultimate?.1:m.hookGap;
- const count=m.signature?8:m.ultimate?5:m.hookGap?2:1;
- const aim=m.ultimate?0:m.angle,span=Math.min(interval||.13,.125);
- return [0,1].map(j=>{
-   const side=j?1:-1;
-   let t=1;
-   for(let n=j;n<count;n+=2){
-     const delta=age-n*(interval||0);
-     if(Math.abs(delta)<Math.abs(t))t=delta
-   }
-   const u=t/span;
-   const reach=ease((u+.54)/.54)*(1-ease((u-.07)/.75));
-   const wind=ease((u+.86)/.45)*(1-ease((u+.41)/.41));
-   const follow=ease(u/.42)*(1-ease((u-.42)/.48));
-   const turn=side*(wind-follow);
-   const ax=41*reach-6*wind,ay=turn*18+side*6;
-   const x=12*(1-reach)+ax*Math.cos(aim)-ay*Math.sin(aim);
-   const y=-47+ax*Math.sin(aim)+ay*Math.cos(aim)+side*5*(1-reach);
-   const angle=aim*reach+side*(1-reach)*.52+turn*.68;
-   const bend=aim*reach+side*(1-reach)*2.38+turn*1.54;
-   return {x,y,angle,bend,reach,side,trail:u>-.22&&u<.56}
- })
-}
-function cobraAttack(f,color){
- const img=extraSheets[7],m=f.move;
- if(!img.naturalWidth)return;
- const age=m.t-m.wind,wrists=cobraSwing(m,age);
- const k=img.naturalWidth/1050;
- function paint(){
-   c.drawImage(img,700*k,0,350*k,319*k,0,0,350,319)
- }
- c.save();c.lineJoin=c.lineCap='round';
- // Exclude the two fixed arms, keeping the scarf, head, chest and legs.
- c.save();c.transform(1,0,(wrists[1].reach-wrists[0].reach)*.055,1,0,0);c.scale(97/315,97/315);c.translate(-175,-313);
- c.beginPath();
- for(const [x,y] of [[0,0],[349,0],[349,105],[254,105],[230,136],[214,139],[205,174],[212,203],[349,203],[349,319],[0,319],[0,212],[151,206],[151,145],[0,146]])c.lineTo(x,y);
- c.closePath();c.clip();paint();c.restore();
- for(let j=0;j<2;j++){
-   const w=wrists[j],sx=j?-7:12,sy=j?-43:-50;
-   const elbowX=sx+(w.x-sx)*.39-7*(1-w.reach);
-   const elbowY=sy+(w.y-sy)*.35+10+6*(1-w.reach);
-   line('#120e20',13,sx,sy,elbowX,elbowY);
-   line('#cd7340',10,sx,sy,elbowX,elbowY);
-   line('#ffc17e',5,sx,sy-1,elbowX,elbowY-2);
-   const rot=Math.atan2(w.y-elbowY,w.x-elbowX),length=Math.hypot(w.x-elbowX,w.y-elbowY);
-   // The painted arm pivots at the shoulder, and the knuckles anchor the handle.
-   oval('#0a1719',sx,sy,6);oval('#13894e',sx,sy,5);line('#76f087',1.5,sx-3,sy-2,sx+2,sy-3);
-   c.save();c.translate(elbowX,elbowY);c.rotate(rot);c.scale(length/87,.34);c.transform(1,12/87,0,1,0,0);
-   c.translate(-220,-153);c.beginPath();
-   for(const [x,y] of [[213,151],[222,137],[242,135],[265,116],[329,110],[335,166],[241,169],[219,171],[212,164]])c.lineTo(x,y);
-   c.closePath();c.clip();paint();c.restore();
-   const ex=w.x+13*Math.cos(w.angle),ey=w.y+13*Math.sin(w.angle);
-   const hx=ex+16*Math.cos(w.bend),hy=ey+16*Math.sin(w.bend);
-   const tipX=hx+26*Math.cos(w.bend),tipY=hy+26*Math.sin(w.bend);
-   if(w.trail){
-     const sign=w.side;
-     c.save();c.globalAlpha=.56;
-     line(color,4,tipX,tipY,tipX-5,tipY+sign*11,tipX-15,tipY+sign*20);
-     line('#e6ffdc',1.4,tipX,tipY,tipX-5,tipY+sign*11);c.restore()
-   }
-   baton(w.x-10*Math.cos(w.angle),w.y-10*Math.sin(w.angle),w.angle,23);
-   chain(ex,ey,hx,hy,2);baton(hx,hy,w.bend,26);
-   c.save();c.translate(w.x,w.y);c.rotate(w.angle);
-   oval('#200f20',0,0,7,6.4);oval('#e09756',0,0,5.6,5);
-   for(let n=-4;n<=4;n+=2.7)line('#ffcf86',2,n,-3,n+.6,2);
-   line('#a95533',2.4,4,3,-1,4);c.restore()
- }
- c.restore()
-}
-
 function fighter(f){
  const {i,x,y,face,vx,move:m}=f;
  const a=roster[i][1];
@@ -375,10 +301,6 @@ function fighter(f){
    for(let j=4;j;j--)oval([0,'#e63737','#fff4dc','#ea4348',ink][j],0,-30,j*5);
    box(ink,-21,-8,42,8);c.restore();return
  }
- if(i===11&&m&&!f.toss&&!f.stun&&!(m.signature&&m.finalPulse)){
-   if(f.skin)c.filter='hue-rotate('+f.skin+'deg) saturate(1.3)';
-   cobraAttack(f,f.trim||a);c.restore();return
- }
  if(i===4&&m&&!m.signature&&!m.ultimate&&!f.toss&&!f.stun){
    if(f.skin)c.filter='hue-rotate('+f.skin+'deg) saturate(1.3)';
    luxAttack(f,f.trim||a);c.restore();return
@@ -387,20 +309,20 @@ function fighter(f){
  const breathing=(m?.signature&&i===2||m?.ultimate&&i===2)&&m.t>=m.wind;
  const volley=(m?.signature||m?.ultimate)&&i===5&&m.t>=m.wind;
  const active=m?.orb&&m.followed&&m.t<m.followAt+.13||m?.pair&&m.t>=m.wind||breathing||volley||m&&m.t>=m.wind&&m.t<m.wind+.15;
- const row=i===11&&m?.signature&&m.finalPulse?8:i>=11&&m?.signature&&m.t>=m.wind?2:breathing?2:f.entrance>.64?6:f.entrance>.35?8:f.victory?6:f.stun?5:active?2:f.charge||m&&m.t<m.wind?8:f.landing>0?7:!f.ground?3:f.dash?1:run?(phase<.5?1:4):0;
+ const row=i===11&&m?.signature&&m.finalPulse?8:i===11&&(f.charge||m&&m.t<m.wind)?0:i===12&&m?.signature&&m.t>=m.wind?2:breathing?2:f.entrance>.64?6:f.entrance>.35?8:f.victory?6:f.stun?5:active?2:f.charge||m&&m.t<m.wind?8:f.landing>0?7:!f.ground?3:f.dash?1:run?(phase<.5?1:4):0;
  const striding=i===4&&run&&f.ground&&!f.dash&&!m&&(row===1||row===4);
  const bob=striding?-0.64*(1-Math.cos((f.stride||0)*tau*2)):run&&f.ground&&!m?-.65*(1-Math.cos(phase*tau)):0;
  const size=fighterHeight[i];
  c.translate(0,bob);
  if(f.dash)c.globalAlpha=.64;
- const spin=m?.signature&&[6,9].includes(i)&&m.t>=m.wind;
+ const spin=m?.signature&&[6,9].includes(gearMotion(i))&&m.t>=m.wind&&!(i===11&&m.finalPulse);
  if(spin){
    const rotation=(m.t-m.wind)*tau*4;
    c.scale(Math.cos(rotation),1)
  }
  if(f.stun)c.rotate(clamp(-f.vx*face/1950,-.6,.6));
  if(f.hold||m&&!active&&m.t<m.wind)c.rotate(-.12);
- if(m&&i<11&&!m.pair&&!spin&&!f.stun&&!breathing&&!(i===7&&m.signature)){
+ if(m&&i!==12&&!m.pair&&!spin&&!f.stun&&!breathing&&!(i===7&&m.signature)){
    const u=m.t-m.wind;
    const pulse=m.orb&&m.followed?m.t-m.followAt:volley&&m.pulse>=0?u-(m.ultimate?ultimateBeats[5][m.pulse]:m.pulse*m.interval):u;
    const kick=pulse<0?0:Math.sin(Math.PI*clamp(pulse/.135,0,1))**.65;
@@ -422,7 +344,7 @@ function fighter(f){
      for(const x of [-26,27]){c.beginPath();c.arc(x,-44,13,0,tau);c.stroke()}
    }
  }
- if(i>=11){
+ if(i===12||i===11&&(!m||m.signature&&m.finalPulse)){
    if(!f.toss){c.save();c.scale(height/100,height/100);linkedGear(i,row,m,f.trim||a,false,height/100);c.restore()}
  }else if(breathing)mouthFire(f,m);
  else if(![5,7,10].includes(i)&&!f.stun&&!f.toss&&row!==6)drawGear(f,striding?1:row,spin,f.trim||a,height);
@@ -431,7 +353,10 @@ function fighter(f){
 
 // Sample the same path for the grip and the ribbon left by the cutting edge.
 // Contact is at wind. Times after contact are relative to the existing recovery.
+// Cobra uses Necromancer's two-weapon animation. Only the handles and art differ.
+function gearMotion(i){return i===11?6:i}
 function weaponPath(i,m,time,rest){
+ i=gearMotion(i);
  const ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
  const thrust=i===2||i===4||i===9&&!m.signature;
  const weight=i===3?1.34:i===1?1.15:i===6?.72:1;
@@ -468,11 +393,13 @@ function drawGear(f,row,spin,a,h){
  const {i,move:m}=f;
  const running=row===1||row===4;
  const rest=f.hold||f.charge?-1.84:running&&i===4?-.38+.10*Math.sin((f.stride||0)*tau):running?-.38:-.82+Math.sin(clock*4)*.06;
- const [x,y]=grips[i][row].map(v=>row===7?v:v*h/fighterHeight[i]);
+ const motion=gearMotion(i);
+ const hands=i===11?cobraHands(row,h/100):null;
+ const [x,y]=hands||grips[i][row].map(v=>row===7?v:v*h/fighterHeight[i]);
  const state=m?weaponPath(i,m,m.t,rest):{angle:rest,dx:0,dy:0};
  const scale=i===4?.8:.92;
  if(m&&!spin&&m.t>=m.wind*.6&&m.t<m.wind+.19){
-   const reach=[82,90,116,68,38,0,61,0,101,100][i]*scale;
+   const reach=[82,90,116,68,38,0,61,0,101,100][motion]*scale;
    const offset=i===8?-.33:i===1?.22:0;
    const point=(time,length)=>{
      const pose=weaponPath(i,m,time,rest);
@@ -490,7 +417,7 @@ function drawGear(f,row,spin,a,h){
    }
    c.restore()
  }
- if(i===6)grasp(i,...offHand[row],spin?Math.PI:-2.28-(state.angle-rest)*.72,a,.87,true);
+ if(motion===6)grasp(i,...(hands?hands.slice(2):offHand[row]),spin?Math.PI:-2.28-(state.angle-rest)*.72,a,.87,true);
  grasp(i,x,y,spin?0:state.angle,a,i===3?1.09:scale)
 }
 // One wrist joint drives the palm, weapon shaft and curled fingers together.
@@ -500,7 +427,7 @@ function grasp(i,x,y,angle,a,scale=1,back=false){
    0:['#713523','#d5844b','#ffcc87'],1:['#572d79','#9355c9','#d799ff'],
    2:['#075454','#12978b','#59ead1'],3:['#873e25','#dc8448','#ffd190'],
    4:['#343e7f','#829ddc','#effaff'],6:['#542044','#a45281','#efa5a0'],
-   8:['#773525','#d17840','#ffbe72'],9:['#231b32','#4c4252','#918599']
+   8:['#773525','#d17840','#ffbe72'],9:['#231b32','#4c4252','#918599'],11:['#a05231','#ee9f59','#ffdc9c']
  }[i];
  c.save();c.translate(x,y);c.rotate(angle);c.scale(scale,back?-scale:scale);
  c.lineCap='round';c.lineJoin='round';
@@ -514,6 +441,8 @@ function grasp(i,x,y,angle,a,scale=1,back=false){
      poly(a,6,dy,32,dy*1.6-1,6,dy+2)
    }
    line(edge,6,6,-7,6,7);line('#ffc651',3,6,-7,6,7)
+ }else if(i===11){
+   baton(-10,0,0,27);chain(17,0,33,0,1);baton(33,0,0,28)
  }else{
    // Extend short hilts through the palm and leave the pommel exposed.
    if([0,6,8].includes(i)){
@@ -685,10 +614,15 @@ function baton(x,y,angle,length){
  for(const j of [1,length-2])line('#ffc842',2,j,-3,j,3);
  c.restore()
 }
+function cobraHands(row,scale){
+ const hands=[[148,101,79,102],[151,96,69,95],[175,80,72,103],[155,65,73,72],[150,88,68,99],[150,73,80,98],[144,16,80,96],[145,114,74,115],[111,61,62,87]];
+ const floor=trioFrame(11,row).floor-Math.floor(row/3)*200;
+ return hands[row].map((v,j)=>(v-(j%2?floor:100))*scale/1.8)
+}
 function linkedGear(i,row,m,accent,portrait=false,scale=1){
- const hands=i===11?[[148,101,79,102],[151,96,69,95],[175,80,72,103],[155,65,73,72],[150,88,68,99],[150,73,80,98],[144,16,80,96],[145,114,74,115],[111,61,62,87]]:
+ const hands=
  [[154,91,96,90],[165,85,89,95],[180,70,72,94],[164,61,92,65],[162,68,87,87],[154,53,85,79],[165,90,73,0],[164,118,87,122],[167,101,58,38]];
- const [x,y,bx,by]=hands[row].map((v,j)=>(v-(j%2?trioFrame(i,row).floor-Math.floor(row/3)*200:100))/1.8);
+ const [x,y,bx,by]=i===11?cobraHands(row,1):hands[row].map((v,j)=>(v-(j%2?trioFrame(i,row).floor-Math.floor(row/3)*200:100))/1.8);
  const age=m?m.t-m.wind:0,active=m&&age>=0,aim=m?.angle||0;
  c.save();c.lineCap='round';
  if(i===11){
@@ -717,3 +651,4 @@ function linkedGear(i,row,m,accent,portrait=false,scale=1){
  }
  c.restore()
 }
+
