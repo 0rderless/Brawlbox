@@ -5,7 +5,7 @@ const roster=[
  ['FINN','#31d8bc','Tide spear','Ghostfire',126,9,.32],
  ['BOLT','#ffb929','Thunder hammer','Stormbreak',109,13,.37],
  ['LUX','#59b7ff','Frost claws','Glacier cage',82,8,.23],
- ['ONTRO','#889ad1','Dual pistols','Ricochet storm',187,8,.32],
+ ['ONTRO','#889ad1','Dual pistols','Ricochet storm',272,8,.32],
  ['NECROMANCER','#9d53ff','Twin daggers','Reaper spin',102,11,.33],
  ['KRAKEN','#ff8231','Iron fists','Magma breath',96,12,.34],
  ['VESPER','#19cabb','Pirate cutlass','Black sail',105,10,.30],
@@ -23,9 +23,27 @@ const maps = [
  {name:'Wildspire',art:'wild',color:'#a2f174',ledges:[[-354,-222,-74],[-180,-54,-123],[-9,122,-77],[174,326,-155],[-310,-177,-227],[-49,94,-220]]}
 ];
 const ultimates=[
- ['Phoenix cut',182,26,.55],['Eclipse',205,23,1.24],['Riptide',227,22,.4],
- ['Thunderfall',180,27,1.37],['Whiteout',156,23,.69],['Midnight volley',251,19,.31],
+ ['Phoenix cut',182,26,.55],['Eclipse',205,23,1.24],['Dragon torrent',227,22,.4],
+ ['Thunderfall',180,27,1.37],['Whiteout',156,23,.69],['Midnight volley',338,19,.31],
  ['Soul prison',175,21,1.18],['Abyss breaker',166,28,.97],
- ['Cyclone',195,24,1.03],['Solar flare',214,22,1.45],['Dark nova',205,24,.85]
+ ['Broadside',195,24,1.03],['Buried sun',214,22,1.45],['Dark nova',205,24,.85]
 ];
 let units=[],pan=0;
+// Time of each hit relative to release, in seconds. Damage is split across hits.
+const ultimateBeats=[
+ [0,.22],[0,.19,.39],[0,.105,.21,.315],[0],[0,.32],[0,.09,.18,.27,.36],
+ [0,.15,.30,.45],[0,.24],[0,.18,.36],[0,.14,.28,.42],[0,.35]
+];
+const moveHints=[
+ ['Dash through a rival and cut back.','Cross the dash path twice with flaming blade strikes.'],
+ ['Pull opponents into the scythe.','Collapse a dark moon and launch trapped rivals upward.'],
+ ['Breathe a long stream of fire.','Channel a piercing jet of white-hot dragon fire.'],
+ ['Bring lightning down on both sides.','Mark the ground under a rival for a thunderbolt.'],
+ ['Freeze nearby enemies between ice claws.','Trap opponents in ice, then shatter it.'],
+ ['Bounce a volley off two angles.','Fire five shots through a narrow lane.'],
+ ['Spin with both daggers.','Close a ring of spectral knives on nearby enemies.'],
+ ['Breathe fire in a wide cone.','Smash the ground twice to erupt lava on both sides.'],
+ ['Ride a rising cutlass wave.','Call down three cannonballs along the deck.'],
+ ['Lift opponents in a sand tornado.','Summon a sand pillar that carries enemies skyward.'],
+ ['Shoot an exploding black fireball.','Pull enemies into a black star, then detonate it.']
+];

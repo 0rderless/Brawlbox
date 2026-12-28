@@ -46,7 +46,7 @@ const frames=[
  [[0,341,164,167],[170,341,153,167],[324,341,168,167],[493,341,175,167],[669,341,181,167]]
 ];
 const extraSheets=['wave','wave-more','charge','classic-more','ontro-more','zuri'].map(name=>{
- const img=new Image();img.src='art/'+name+'.webp?v=5.1';return img
+ const img=new Image();img.src='art/'+name+'.webp?v=5.2';return img
 });
 function pose(i,row,x,y,h){
  if(i===10){
@@ -123,7 +123,7 @@ function ready(){
 heroes.onload=motion.onload=ontro.onload=ready;
 heroes.onerror=motion.onerror=ontro.onerror=()=>{$('gear').textContent='Fighter art failed to load. Reload to retry.'};
 for(const img of extraSheets){img.onload=ready;img.onerror=heroes.onerror}
-ontro.src='art/ontro.webp?v=5.1';
+ontro.src='art/ontro.webp?v=5.2';
 heroes.src='art/heroes.webp';
 motion.src='art/motion.webp';
 ready();
@@ -209,8 +209,8 @@ function fighter(f){
    box(ink,-21,-8,42,8);c.restore();return
  }
  const run=Math.abs(vx)>92,phase=(clock*7)%1;
- const breathing=m?.signature&&[2,7].includes(i)&&m.t>=m.wind;
- const volley=m?.signature&&i===5&&m.t>=m.wind;
+ const breathing=(m?.signature&&[2,7].includes(i)||m?.ultimate&&i===2)&&m.t>=m.wind;
+ const volley=(m?.signature||m?.ultimate)&&i===5&&m.t>=m.wind;
  const active=breathing||volley||m&&m.t>=m.wind&&m.t<m.wind+.15;
  const row=breathing?2:f.entrance>.64?6:f.entrance>.35?8:f.victory?6:f.stun?5:active?2:f.charge||m&&m.t<m.wind?8:f.landing>0?7:!f.ground?3:f.dash?1:run?(phase<.5?1:4):0;
  const bob=run&&f.ground?-Math.abs(Math.sin(phase*Math.PI))*6:0;
@@ -226,7 +226,7 @@ function fighter(f){
  if(f.hold||m&&!active&&m.t<m.wind)c.rotate(-.12);
  if(m&&!spin&&!f.stun&&!breathing){
    const u=m.t-m.wind;
-   const pulse=m.signature&&i===5&&m.pulse>=0?u-m.pulse*m.interval:u;
+   const pulse=volley&&m.pulse>=0?u-(m.ultimate?ultimateBeats[5][m.pulse]:m.pulse*m.interval):u;
    const kick=pulse<0?0:Math.sin(Math.PI*clamp(pulse/.135,0,1))**.65;
    if(m.gun||m.orb||volley){
      c.translate(-kick*(m.orb?4:7),0);c.rotate(-kick*.095)

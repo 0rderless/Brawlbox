@@ -6,7 +6,7 @@ let document={getElementById:id=>els[id]??=el(),createElement:el,querySelectorAl
 vm.runInNewContext(['data','core','league','art','controls','combat','setup','scene'].map(n=>require('fs').readFileSync('src/'+n+'.js','utf8')).join('\n')+`
 assert.equal($('cards').children.length,11);
 assert.equal($('cards').children[5].children[1],'ONTRO');
-assert(ontro.src.endsWith('ontro.webp?v=5.1'));
+assert(ontro.src.endsWith('ontro.webp?v=5.2'));
 $('cards').children[5].onclick();
 assert.equal(choice,5);assert($('gear').textContent.includes('Dual pistols'));
 function run(n){for(let i=0;i<n&&!paused;i++)step(1/120);render(1)}
@@ -73,11 +73,20 @@ $('train').onclick();$('options').children[3].onclick();assert.equal(mode,'train
 $('menu').onclick();
 $('rank').onclick();assert.equal($('options').children.length,5);
 $('options').children[4].onclick();assert.equal(difficulty,4);
-choice=5;drill=0;map=2;resize();start('train');p.x=-46;request('light');run(24);assert.equal(b.percent,8);
+choice=5;assist=true;drill=0;map=2;resize();start('train');p.x=-46;request('light');run(24);assert.equal(b.percent,8);
 start('train');p.x=b.x-201;request('light');run(20);assert.equal(b.percent,8);assert.equal(p.move.end,.32);
-start('train');p.x=b.x-211;request('light');run(20);assert.equal(b.percent,0);
+start('train');p.x=b.x-285;request('light');run(20);assert.equal(b.percent,8);
 start('train');p.x=-87;request('special');run(22);assert(b.percent>0&&p.move.signature&&p.move.pulse>=0);
 start('train');p.x=-210;request('light');run(18);assert.equal(b.percent,0);
+for(const direction of [-1,1]){
+ start('train');p.x=0;b.x=direction*239;b.y=-72;p.face=-direction;
+ action(p,b,'light',true,0);b.y=-130;
+ update(p,b,.1);assert.equal(b.percent,8);assert.equal(p.face,direction);
+ start('train');p.x=0;b.x=direction*239;b.y=-130;p.face=direction;
+ action(p,b,'light',false,0);update(p,b,.1);assert.equal(b.percent,0);
+ start('train');p.x=0;b.x=direction*300;p.face=direction;
+ action(p,b,'light',true,0);update(p,b,.1);assert.equal(b.percent,0);
+}
 start('train');request('jump');run(30);assert(p.vy<0&&p.jumps===2);
 request('jump');run(20);assert(p.jumps===1&&p.vy<0);
 request('jump');run(20);assert(p.jumps===0&&p.vy<0);
@@ -164,8 +173,8 @@ for(choice=0;choice<roster.length;choice++){
  assert(p.move.signature&&p.move.charged===1&&b.percent>0);
  const first=b.percent;
  run(98);assert(b.percent>first||choice===10||choice===3,'follow through '+choice);
- start('train');p.x=50;p.energy=100;request('ultimate');run(36);
- assert.equal(p.energy,0);assert.equal(b.percent,ultimates[choice][2])
+ start('train');p.x=50;p.energy=100;request('ultimate');run(1);for(let frame=0;frame<168&&p.move&&p.move.pulse<ultimateBeats[choice].length-1;frame++)run(1);
+ assert.equal(p.energy,0);assert.equal(b.percent,ultimates[choice][2],'ultimate '+choice+' did '+b.percent)
 }
 for(choice of [6,9]){
  start('team');p.x=0;
@@ -177,6 +186,29 @@ request('light');run(10);assert(p.stun>0&&b.counter>0&&!b.percent);
 start('train');p.x=60;b.move={wind:.06,t:0,reach:90,end:.3,angle:0,power:8};
 request('light');run(10);assert(!p.move&&!b.move&&!p.percent&&!b.percent);
 console.log('Passed arcade, tournament, survival, team, FFA, rewards, charged specials, ultimates, parry and clash')
+for(choice=0;choice<roster.length;choice++){
+ for(const face of [-1,1]){
+   start('team');p.x=0;p.energy=100;
+   const [enemy,ally,other]=units.slice(1);
+   for(const u of units.slice(1)){u.x=face*65;u.y=0;u.inv=0}
+   assert(action(p,enemy,'ultimate',true,0));
+   const m=p.move;
+   ultimateArt(p,m);
+   for(const time of ultimateBeats[choice]){
+     m.t=m.wind+time+.001;ultimateTick(p,m);ultimateArt(p,m);fighter(p);
+     const dealt=enemy.percent;ultimateTick(p,m);assert.equal(enemy.percent,dealt)
+   }
+   assert.equal(ally.percent,0);assert.equal(enemy.percent,ultimates[choice][2]);
+   assert.equal(other.percent,enemy.percent)
+ }
+}
+for(choice of [3,9,10]){
+ start('train');p.energy=100;p.x=0;b.x=80;
+ action(p,b,'ultimate',true,0);b.x=-160;
+ for(const t of ultimateBeats[choice]){p.move.t=p.move.wind+t+.001;ultimateTick(p,p.move)}
+ assert.equal(b.percent,0)
+}
+console.log('Both facings, friendly fire, repeated frames and escaping marked attacks passed')
 choice=10;
 assert(roster[10][6]>roster[5][6]);
 for(const facing of [-1,1]){

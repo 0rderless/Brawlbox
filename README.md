@@ -1,4 +1,4 @@
-# Brawlbox 5.1
+# Brawlbox 5.2
 
 A two-thumb platform fighter. All eleven fighters, eight arenas, training, local progression and CPU modes run on a static host. For a complete installation including multiplayer, serve the same directory with the included Node server.
 
@@ -36,6 +36,8 @@ Aim light attacks with the stick. Chase a launcher with Jump. A successful hit o
 | Vesper | Pirate cutlass | Black sail launches with a rising sword wave |
 | Rune | Sun staff | Sand cyclone draws fighters up into a twister |
 | Zuri | Black flame | Void burst fires a black fireball that explodes on contact or at maximum range |
+
+At full power, tap Special to use the selected fighter’s ultimate. Open Help to see both of their moves. Kai crosses his dash path twice, Nyx collapses a moon, Finn channels dragon fire, Bolt targets a lightning strike and Lux shatters ice. Ontro fires a five-shot volley, Necromancer closes a ring of knives, Kraken erupts lava, Vesper calls a broadside, Rune raises a sand pillar and Zuri detonates a black star.
 
 ## Modes and progression
 
