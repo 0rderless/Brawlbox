@@ -68,3 +68,23 @@ function teamCamera(fighters){
  const width=Math.max(arenaEdge(),...live.map(f=>Math.abs(f.x)))+Math.abs(pan)+62;
  return Math.min(W/(2*S*width),(Y-54)/(S*Math.max(132-high,24-pads[0][2])))
 }
+
+// Shared world-space path for Warden's chain tip, relative to his feet.
+function ballPath(m,age){
+ const r=m.signature?18:14;
+ let along,across,phase;
+ if(m.signature){
+   phase=age*6*Math.PI/(m.end-m.wind)-Math.PI/2;
+   along=(m.reach-8)*Math.cos(phase);
+   across=32*Math.sin(phase)
+ }else{
+   const u=clamp(age/.056,0,1);
+   const back=clamp((age-.056)/.108,0,1);
+   phase=(m.chain===2?-1:1)*(u+back-1);
+   along=32+(m.reach-40)*Math.sin((u-back)*Math.PI/2);
+   across=phase*25
+ }
+ const aim=m.vertical?m.vertical*.5:m.angle;
+ return {x:along*Math.cos(aim)-across*Math.sin(aim),
+   y:-44+along*Math.sin(aim)+across*Math.cos(aim),r,phase}
+}

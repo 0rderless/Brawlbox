@@ -212,7 +212,8 @@ function strike(f,t,m){
  if(sweep||quake)dx=Math.abs(dx);
  let along=dx*Math.cos(m.angle)+dy*Math.sin(m.angle),side=Math.abs(dy*Math.cos(m.angle)-dx*Math.sin(m.angle));
  if(m.hit||t.returnTime)return;
- if(m.vertical){
+ if(m.ballContact){/* The ball already intersected the fighter. */}
+ else if(m.vertical){
    const height=dy*m.vertical;
    if(dx< -25||dx>m.reach+12||height< -36||height>m.reach+42)return;
  }else if(m.ultimate){
@@ -232,7 +233,14 @@ function strike(f,t,m){
    freeze=.05;spark((f.x+t.x)/2,f.y-46,'#fff293',28);tone(800);announce('CLASH');return
  }
  const owner=f.owner||f;
- owner.dealt+=m.power;owner.landed++;t.taken+=m.power;
+ const dual=f.i===11&&!f.owner&&!f.toss&&!m.ultimate&&(!m.signature||!m.finalPulse);
+ const contacts=dual?2:1;
+ owner.dealt+=m.power;owner.landed+=contacts;t.taken+=m.power;
+ if(dual){
+   m.contactX=dx;m.contactY=dy;
+   if(m.signature&&f.move){f.move.contactX=dx;f.move.contactY=dy}
+   spark(t.x,t.y-62,'#97ffab',9)
+ }
  t.lastHitter=owner.slot;t.hitTime=clock;
  if(!m.ultimate)owner.energy=Math.min(100,owner.energy+m.power*1.25);
  t.energy=Math.min(100,t.energy+m.power*.72);
@@ -336,22 +344,56 @@ function strike(f,t,m){
  spark(t.x,impactY,roster[f.i][1],finisher?30:18);spark(t.x,impactY,'#fffacb');
  if(finisher){shake=9;freeze=.09;tone(64,.21)}
  else if([7,11,12].includes(f.i)&&m.signature&&!m.finalPulse){shake=1;freeze=.004}else{shake=m.strong?7:3;freeze=m.strong?.064:.032}if(!finisher)tone(m.strong?93:144,.16);
- if(f===p||f.owner===p){hits=clock-(p.hitAt??-10)<.87?hits+1:1;p.hitAt=clock;best=Math.max(best,hits);damage=m.power;
+ if(f===p||f.owner===p){hits=clock-(p.hitAt??-10)<.87?hits+contacts:contacts;p.hitAt=clock;best=Math.max(best,hits);damage=m.power;
    if(b.dummy&&hits>record){
      record=hits;
      try{localStorage.brawlBest=record}catch{}
    }}
 }
 // Each pulse tests the shape actually drawn. Spins and shockwaves hit both sides.
+// Sample the swept ball, including the fast pass between two physics steps.
+function ballTick(f,m){
+ const age=Math.min(m.t-m.wind,m.end-m.wind);
+ if(age<0||(!m.signature&&m.ballAge>=.164))return;
+ const from=m.ballAge??0,steps=Math.max(1,Math.ceil((age-from)*360));
+ const rivals=opponents(f);
+ m.ballAge=age;m.contacts??={};
+ for(let j=0;j<=steps;j++){
+   const time=from+(age-from)*j/steps;
+   const pos=ballPath(m,time);
+   const turn=m.signature?Math.min(2,Math.floor(time*3/(m.end-m.wind))):0;
+   for(const t of rivals){
+     const prev=m.contacts[t.slot];
+     if(prev&&(prev.turn===turn||time-prev.time<.15))continue;
+     const dx=(t.x-f.x)*f.face-pos.x,dy=t.y-f.y-pos.y;
+     if(Math.hypot(dx,dy-clamp(dy,18,73))>pos.r+20)continue;
+     const part={...m,hit:false,ballContact:true};
+     if(m.signature){
+       part.interval=(m.end-m.wind)/3;
+       part.finalPulse=turn===2;
+       part.backSwing=Math.cos(pos.phase)<0;
+       part.power=Math.round(m.base*(turn+1)/3)-Math.round(m.base*turn/3)
+     }
+     strike(f,t,part);
+     if(f.move!==m)return;
+     if(part.hit){
+       m.contacts[t.slot]={turn,time};m.hit=true;
+       spark(f.x+f.face*pos.x,f.y+pos.y,'#ffcb78',7)
+     }
+   }
+ }
+}
+
 function signatureTick(f,m){
+ if(f.i===12)return ballTick(f,m);
  const elapsed=m.t-m.wind;
  const count=[2,3,5,1,2,3,4,10,2,5,4,9,6][f.i];
- m.interval=f.i===12?(m.end-m.wind)/6:(m.end-m.wind-.12)/Math.max(1,count-1);
+ m.interval=(m.end-m.wind-.12)/Math.max(1,count-1);
  const n=Math.min(count-1,Math.floor(elapsed/m.interval));
  if(n===m.pulse)return;
  m.pulse=n;
  m.finalPulse=n===count-1;
- if(f.i===7){delete m.contactX;delete m.contactY}
+ if(f.i===7||f.i===11){delete m.contactX;delete m.contactY}
  if(!m.aimed&&f.i===0&&n===1){
    const end=f.x;
    f.x=m.start;m.start=end
@@ -380,11 +422,7 @@ function signatureTick(f,m){
      x>=-12&&x<=m.reach&&Math.abs(y)<54,
      radius<=m.reach
    ][f.i];
-   if(f.i===12){
-     const along=x*Math.cos(m.angle)+y*Math.sin(m.angle);
-     const across=y*Math.cos(m.angle)-x*Math.sin(m.angle);
-     if(radius>m.reach||Math.abs(across)>68||(along<0)!==!!(n%2))continue
-   }else if(m.aimed){
+   if(m.aimed){
      const along=x*Math.cos(m.angle)+y*Math.sin(m.angle);
      const across=y*Math.cos(m.angle)-x*Math.sin(m.angle);
      const width=[57,76,38+Math.max(0,along)*.17,70,60,42,74,49,64,78,33+12*m.charged,54,65][f.i];
@@ -393,13 +431,6 @@ function signatureTick(f,m){
    }else if(!inside)continue;
    if(f.i===7&&(m.contactX==null||x<m.contactX)){m.contactX=x;m.contactY=y}
    const part={...m,hit:false,power:Math.max(1,Math.round(m.base*(n+1)/count)-Math.round(m.base*n/count))};
-   if(f.i===12){
-     const turn=Math.floor(n/2);
-     part.finalPulse=turn===2;
-     part.power=Math.round(m.base*(turn+1)/3)-Math.round(m.base*turn/3);
-     part.interval=m.interval*2;
-     if(n%2)part.backSwing=true
-   }
    strike(f,t,part);
    if(f.move!==m)break
  }
@@ -497,6 +528,8 @@ function update(f,t,dt){
  if(f.approach>0){let advance=Math.min(f.approach,dt*900);f.x+=f.face*advance;f.approach-=advance}
  if(m.ultimate){
    ultimateTick(f,m)
+ }else if(f.i===12&&!f.toss){
+   ballTick(f,m)
  }else if(m.orb){
    if(!m.fired&&m.t>=m.wind)castFlame(f,m);
    if(!m.followed&&m.t>=m.followAt){

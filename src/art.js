@@ -116,7 +116,7 @@ function ready(){
 heroes.onload=motion.onload=ontro.onload=ready;
 heroes.onerror=motion.onerror=ontro.onerror=()=>{$('gear').textContent='Fighter art failed to load. Reload to retry.'};
 for(const img of extraSheets){img.onload=ready;img.onerror=heroes.onerror}
-ontro.src='art/ontro.webp?v=6.1-trio';
+ontro.src='art/ontro.webp?v=6.1-impact';
 heroes.src='art/heroes.webp';
 motion.src='art/motion.webp';
 
@@ -322,7 +322,7 @@ function fighter(f){
  }
  if(f.stun)c.rotate(clamp(-f.vx*face/1950,-.6,.6));
  if(f.hold||m&&!active&&m.t<m.wind)c.rotate(-.12);
- if(m&&!m.pair&&!spin&&!f.stun&&!breathing&&!(i===7&&m.signature)){
+ if(m&&i<11&&!m.pair&&!spin&&!f.stun&&!breathing&&!(i===7&&m.signature)){
    const u=m.t-m.wind;
    const pulse=m.orb&&m.followed?m.t-m.followAt:volley&&m.pulse>=0?u-(m.ultimate?ultimateBeats[5][m.pulse]:m.pulse*m.interval):u;
    const kick=pulse<0?0:Math.sin(Math.PI*clamp(pulse/.135,0,1))**.65;
@@ -345,7 +345,7 @@ function fighter(f){
    }
  }
  if(i>=11){
-   if(!f.toss){c.save();c.scale(height/100,height/100);linkedGear(i,row,m,f.trim||a);c.restore()}
+   if(!f.toss){c.save();c.scale(height/100,height/100);linkedGear(i,row,m,f.trim||a,false,height/100);c.restore()}
  }else if(breathing)mouthFire(f,m);
  else if(![5,7,10].includes(i)&&!f.stun&&!f.toss&&row!==6)drawGear(f,striding?1:row,spin,f.trim||a,height);
  c.restore()
@@ -607,7 +607,7 @@ function baton(x,y,angle,length){
  for(const j of [1,length-2])line('#ffc842',2,j,-3,j,3);
  c.restore()
 }
-function linkedGear(i,row,m,accent,portrait=false){
+function linkedGear(i,row,m,accent,portrait=false,scale=1){
  const hands=i===11?[[148,101,79,102],[151,96,69,95],[175,80,72,103],[155,65,73,72],[150,88,68,99],[150,73,80,98],[144,16,80,96],[145,114,74,115],[111,61,62,87]]:
  [[154,91,96,90],[165,85,89,95],[180,70,72,94],[164,61,92,65],[162,68,87,87],[154,53,85,79],[165,90,73,0],[164,118,87,122],[167,101,58,38]];
  const [x,y,bx,by]=hands[row].map((v,j)=>(v-(j%2?trioFrame(i,row).floor-Math.floor(row/3)*200:100))/1.8);
@@ -616,27 +616,39 @@ function linkedGear(i,row,m,accent,portrait=false){
  if(i===11){
    for(const d of [-1,1]){
      const gx=d>0?x:bx,gy=d>0?y:by;
-     const striking=active&&(!m.signature||!m.finalPulse)&&(m.signature||m.ultimate||d>0);
-     const phase=striking?(m.signature?age*Math.PI/(m.interval||.0675)+(d<0?Math.PI:0)-.65:m.ultimate?age*33*d:clamp(age/.14,0,1)*3-1.4):0;
-     const a=striking?aim+phase:-1.32;
-     const bend=striking?a+.65:d>0?1.12:2.06;
-     const ex=gx+11*Math.cos(a),ey=gy+11*Math.sin(a);
-     const hx=ex+(striking?13:7)*Math.cos(bend)+(striking?0:9*d),hy=ey+(striking?13:7)*Math.sin(bend);
-     baton(gx-8*Math.cos(a),gy-8*Math.sin(a),a,19);
-     chain(ex,ey,hx,hy,striking?0:-5);baton(hx,hy,bend,portrait?18:23);
+     const striking=active&&(!m.signature||!m.finalPulse);
+     if(striking){
+       const beat=m.signature?age%(m.interval||.0675):m.ultimate?age%.13:age;
+       const sweep=d*clamp((beat-.014)/(m.signature?.055:.115),0,1);
+       const dx=m.contactX??m.reach*Math.cos(aim),dy=m.contactY??m.reach*Math.sin(aim);
+       const tx=Math.max(28,dx/scale-6)-Math.abs(sweep)*24;
+       const ty=dy/scale-46-d*13+sweep*40;
+       const a=Math.atan2(ty-gy,tx-gx);
+       const ex=gx+11*Math.cos(a),ey=gy+11*Math.sin(a);
+       const length=Math.min(26,Math.hypot(tx-ex,ty-ey)*.7);
+       const hx=tx-length*Math.cos(a),hy=ty-length*Math.sin(a);
+       baton(gx-8*Math.cos(a),gy-8*Math.sin(a),a,19);
+       chain(ex,ey,hx,hy,3);baton(hx,hy,a,length);
+       line(accent,1.6,tx,ty,tx+4,ty-d*10)
+     }else{
+       const a=-1.32,bend=d>0?1.12:2.06;
+       const ex=gx+11*Math.cos(a),ey=gy+11*Math.sin(a);
+       const hx=ex+7*Math.cos(bend)+9*d,hy=ey+7*Math.sin(bend);
+       baton(gx-8*Math.cos(a),gy-8*Math.sin(a),a,19);
+       chain(ex,ey,hx,hy,-5);baton(hx,hy,bend,portrait?18:23)
+     }
      oval('#170d24',gx,gy,5,5);oval('#f7ab61',gx,gy,4,4);line('#b65b43',1,gx-3,gy,gx+3,gy)
    }
  }else{
    let ex=x+(portrait?6:11),ey=-13,r=portrait?10:12;
-   if(active&&m.signature){
-     const a=age*Math.PI/(m.interval||.15),rx=(m.reach-14)*Math.cos(a),ry=32*Math.sin(a);
-     ex=rx*Math.cos(aim)-ry*Math.sin(aim);ey=-44+rx*Math.sin(aim)+ry*Math.cos(aim);r=17;
-     c.save();c.translate(0,-44);c.rotate(aim);c.beginPath();c.ellipse(0,0,m.reach-14,32,0,a-1.2,a);
-     c.strokeStyle=accent;c.lineWidth=5;c.globalAlpha=.68;c.stroke();c.restore()
-   }else if(m&&!m.ultimate){
-     const swing=clamp(age/.14,-1,1),extension=1-clamp((age-.06)/.16,0,1);
-     const a=aim+swing*(m.chain===2?-1:1)*1.16;
-     ex=x+(m.reach-x-12)*Math.cos(a)*extension;ey=y+Math.sin(a)*65*extension+30*(1-extension)
+   if(active&&!m.ultimate){
+     const pos=ballPath(m,age);
+     ex=pos.x/scale;ey=pos.y/scale;r=pos.r/scale;
+     if(m.signature){
+       c.save();c.scale(1/scale,1/scale);c.translate(0,-44);c.rotate(aim);
+       c.beginPath();c.ellipse(0,0,m.reach-8,32,0,pos.phase-1.2,pos.phase);
+       c.strokeStyle=accent;c.lineWidth=5;c.globalAlpha=.68;c.stroke();c.restore()
+     }
    }
    chain(bx,by,x,y,8);chain(x,y,ex,ey,active?0:4);wreckBall(ex,ey,r,active?age*12:.28);
    for(const [u,v] of [[bx,by],[x,y]]){oval('#190f23',u,v,6);for(let j=-3;j<=3;j+=3)line('#88758c',2,u-3,v+j,u+3,v+j)}

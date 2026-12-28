@@ -6,7 +6,7 @@ let document={getElementById:id=>els[id]??=el(),createElement:el,querySelectorAl
 vm.runInNewContext(['data','core','league','art','controls','combat','setup','scene'].map(n=>require('fs').readFileSync('src/'+n+'.js','utf8')).join('\n')+`
 assert.equal($('cards').children.length,13);
 assert.equal($('cards').children[5].children[1],'ONTRO');
-assert(ontro.src.endsWith('ontro.webp?v=6.1-trio'));
+assert(ontro.src.endsWith('ontro.webp?v=6.1-impact'));
 $('cards').children[5].onclick();
 assert.equal(choice,5);assert($('gear').textContent.includes('Dual pistols'));
 function run(n){for(let i=0;i<n&&!paused;i++)step(1/120);render(1)}
@@ -19,7 +19,7 @@ for(choice=0;choice<roster.length;choice++){
    assert.equal(p.queue.k,'special');assert(Number.isFinite(p.queue.aim));
    update(p,b,.001);const move=p.move;
    assert(move.aimed&&Math.abs(p.face*Math.cos(move.angle)-dx)<.001&&Math.abs(Math.sin(move.angle)-dy)<.001);
-   move.t=move.wind+.001;signatureTick(p,move);assert(b.percent>0,'aim '+choice+' '+j);drawUnit(p)
+   move.t=move.wind+(choice===12?.052:.001);signatureTick(p,move);assert(b.percent>0,'aim '+choice+' '+j);drawUnit(p)
  }
 }
 choice=0;start('team');
@@ -318,12 +318,29 @@ choice=12;start('team');p.x=0;p.face=1;
 units[1].x=90;units[2].x=-60;units[3].x=-90;
 action(p,units[1],'special',false,0);
 for(let j=0;j<6;j++){
- const m=p.move;m.t=m.wind+j*.145+.001;signatureTick(p,m);fighter(p);
+ const m=p.move;m.t=m.wind+j*.145+.073;signatureTick(p,m);fighter(p);
  assert.equal(p.landed,j+1);
 }
 assert.equal(units[1].percent,19);assert.equal(units[3].percent,19);
 assert(units[1].vx>0&&units[3].vx<0);assert.equal(units[2].percent,0);
 choice=11;start('train');p.x=25;request('special');run(120);
-assert.equal(p.landed,9);assert(b.percent===14);
+assert.equal(p.landed,17);assert(b.percent===14);
 console.log('Warden spin hits both sides without friendly fire. Cobra lands eight strikes and a kick.');
+
+for(const face of [-1,1]){
+ for(const attack of ['light','special']){
+   choice=12;start('train');p.x=0;p.face=face;b.x=face*(attack==='light'?160:187);
+   action(p,b,attack,false,0);
+   const swing=p.move;
+   swing.t=swing.wind+.005;ballTick(p,swing);assert.equal(b.percent,0);
+   swing.t=swing.wind+.1;ballTick(p,swing);assert(b.percent>0);
+   ballTick(p,swing);assert.equal(p.landed,1);
+   start('train');p.x=0;p.face=face;b.x=face*240;
+   action(p,b,attack,false,0);p.move.t=p.move.end;ballTick(p,p.move);assert.equal(b.percent,0)
+ }
+ choice=11;start('train');p.x=0;b.x=face*98;p.face=face;
+ action(p,b,'light',false,0);update(p,b,.06);
+ assert.equal(p.landed,2);assert.equal(b.percent,9);assert.equal(p.move.contactX,98)
+}
+console.log('Ball travel, outer edge, misses and simultaneous nunchucks passed')
 `,{window:windowMock,performance,events,Image:class {naturalWidth=1619;width=1672;height=941},fake,document,assert,console,innerWidth:844,innerHeight:390,devicePixelRatio:2,requestAnimationFrame(){},onresize:null,onpointerup:null,onpointerdown:null,onpointermove:null,onpointercancel:null,onkeydown:null,onkeyup:null,onblur:null})
