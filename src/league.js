@@ -1,5 +1,5 @@
 'use strict';
-const formats={duel:'Bot duel',arcade:'Arcade',survival:'Survival',cup:'Tournament',team:'2v2',ffa:'Free-for-all',online:'Online rooms',ranked:'Ranked'};
+const formats={duel:'Bot duel',arcade:'Arcade',survival:'Survival',cup:'Tournament',team:'2v2',ffa:'Free-for-all',online:'Online rooms',ranked:'Ranked',quick:'Online 1v1',coop:'Co-op',friends:'Friends'};
 let selectedMode='duel',series=null,intro=0,ending=0,champion=null,won=false,localSlot=0,connected=false;
 let profileName='Guest',account='',profile;
 function loadProfile(){
@@ -64,6 +64,7 @@ function campaign(m,continuing){
 }
 function finishFight(winner,success){
  won=success;champion=winner;ending=.86;
+ if(typeof cloudFinish==="function")cloudFinish(success);
  for(const unit of units)if(!unit.out)unit.victory=true
 }
 function result(){
@@ -103,17 +104,20 @@ function goHome(){
  clear();intro=ending=0;mode='';over=paused=false;
  $('resultArt').hidden=$('panel').hidden=$('play').hidden=true;
  $('home').hidden=false;
- refreshSettings()
+ refreshSettings();if(typeof hub==="function")hub()
 }
-function chooseFormat(){
+function chooseFormat(play=false){
  $('home').hidden=true;$('desk').hidden=false;
  $('deskTitle').textContent='Choose mode';
  $('deskBody').replaceChildren();
- const desc=['Three stocks against a bot','Five rising difficulties','Keep your lives across waves','Eight fighters • single elimination','You and a bot against two rivals','Four fighters • last one standing','Host or join by code','Match by Elo rating'];
+ const desc=['Three stocks against a bot','Five rising difficulties','Keep your lives across waves','Eight fighters • single elimination','You and a bot against two rivals','Four fighters • last one standing','Host or join by code','Win fights to climb the ranks','Match with the next player','Two friends vs two Legend bots','Requests and invitations'];
  Object.keys(formats).forEach((m,i)=>{
    const btn=document.createElement('button');btn.textContent=formats[m];
    const small=document.createElement('span');small.textContent=desc[i];btn.append(small);
-   btn.onclick=()=>{selectedMode=m;$('format').textContent=formats[m];closeDesk()};
+   btn.onclick=()=>{selectedMode=m;$('format').textContent=formats[m];closeDesk();
+     if(play===true||['friends','quick','coop'].includes(m)){
+       if(['friends','quick','coop','online','ranked'].includes(m))lobby(m);else showPicker(true,m)
+     }};
    $('deskBody').append(btn)
  })
 }
@@ -122,7 +126,7 @@ function closeDesk(){
 }
 function accountDesk(){
  daily();$('home').hidden=true;$('desk').hidden=false;
- $('deskTitle').textContent='Career';
+ $('deskTitle').textContent='Profile';
  const body=$('deskBody');body.replaceChildren();
  function item(title,sub,fn){
    const btn=document.createElement(fn?'button':'div');btn.textContent=title;
@@ -130,7 +134,7 @@ function accountDesk(){
    if(fn)btn.onclick=fn;body.append(btn)
  }
  item(profileName+' • '+profile.coins+' coins',profile.wins+' wins / '+profile.played+' matches • '+profile.kos+' KOs');
- item('Accounts',account?'Signed in • manage account':'Local profiles or server login',()=>lobby('account'));
+ item(account?division(elo)+' · '+elo+' Elo':'Create account / Sign in',account?'Manage account':'Username and password',()=>lobby('account'));
  item(roster[choice][0]+' • Mastery '+(1+Math.floor((profile.xp[choice]||0)/100)),(profile.xp[choice]||0)%100+' / 100 XP to next level');
  item('Daily • 40 coins each',['matches','KOs','wins'].map((s,i)=>Math.min(profile.today[i],[3,5,2][i])+'/'+[3,5,2][i]+' '+s).join(' · '));
  for(const [name,field,value,price] of [['Prism','skins',120,80],['Ember','skins',245,120],['Gold','trims','#ffcf33',65],['Aurora','trims','#39ffcc',90]]){

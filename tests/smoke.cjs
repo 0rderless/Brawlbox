@@ -6,7 +6,7 @@ let document={getElementById:id=>els[id]??=el(),createElement:el,querySelectorAl
 vm.runInNewContext(['data','core','league','art','controls','combat','setup','scene'].map(n=>require('fs').readFileSync('src/'+n+'.js','utf8')).join('\n')+`
 assert.equal($('cards').children.length,11);
 assert.equal($('cards').children[5].children[1],'ONTRO');
-assert(ontro.src.endsWith('ontro.webp?v=5.2'));
+assert(ontro.src.endsWith('ontro.webp?v=6.0'));
 $('cards').children[5].onclick();
 assert.equal(choice,5);assert($('gear').textContent.includes('Dual pistols'));
 function run(n){for(let i=0;i<n&&!paused;i++)step(1/120);render(1)}
@@ -172,7 +172,7 @@ for(choice=0;choice<roster.length;choice++){
  start('train');p.x=50;request('special',1);run(18);
  assert(p.move.signature&&p.move.charged===1&&b.percent>0);
  const first=b.percent;
- run(98);assert(b.percent>first||choice===10||choice===3,'follow through '+choice);
+ run(98);assert(b.percent>first||choice===3,'follow through '+choice);
  start('train');p.x=50;p.energy=100;request('ultimate');run(1);for(let frame=0;frame<168&&p.move&&p.move.pulse<ultimateBeats[choice].length-1;frame++)run(1);
  assert.equal(p.energy,0);assert.equal(b.percent,ultimates[choice][2],'ultimate '+choice+' did '+b.percent)
 }
@@ -209,6 +209,15 @@ for(choice of [3,9,10]){
  assert.equal(b.percent,0)
 }
 console.log('Both facings, friendly fire, repeated frames and escaping marked attacks passed')
+choice=10;assist=true;drill=0;start('train');p.x=-100;b.x=110;
+request('special');run(18);assert(p.move.signature&&!p.move.orb&&!p.flames);
+for(let i=0;i<120&&p.move?.pulse<3;i++)run(1);
+assert(b.vx>400&&b.vy<0,'beam launches on final pulse');
+choice=0;start('duel');b.think=30;p.percent=999;run(25);
+assert.equal(p.lives,3);p.x=601;run(1);
+assert.equal(p.lives,2);assert(p.returnTime>0&&!p.ground&&p.y<0);
+run(90);assert(p.y<0&&p.y>-325);run(53);assert(p.ground&&p.inv>0&&p.percent===0);
+console.log('Beam launch, blast zones and protected descent passed')
 choice=10;
 assert(roster[10][6]>roster[5][6]);
 for(const facing of [-1,1]){

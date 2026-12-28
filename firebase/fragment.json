@@ -1,0 +1,58 @@
+{
+ "brawlbox6": {
+  "names": {
+   "$name": {
+    ".read":"auth != null",
+    ".write":"auth != null && !data.exists() && newData.val() === auth.uid && auth.token.email === $name + '@players.brawlbox.invalid' && $name.matches(/^[a-z0-9_]{3,18}$/)"
+   }
+  },
+  "profiles": {
+   "$uid": {
+    ".read":"auth != null && auth.uid === $uid",
+    ".write":"auth != null && auth.uid === $uid",
+    ".validate":"newData.hasChildren(['stats','elo']) && newData.child('stats').isString() && newData.child('stats').val().length < 30000 && newData.child('elo').isNumber()"
+   }
+  },
+  "inbox": {
+   "$to": {
+    ".read":"auth != null && root.child('brawlbox6/names').child($to).val() === auth.uid",
+    "$from": {
+     ".read":"auth != null && root.child('brawlbox6/names').child($from).val() === auth.uid",
+     ".write":"auth != null && $to !== $from && root.child('brawlbox6/names').child($to).exists() && (root.child('brawlbox6/names').child($from).val() === auth.uid || (!newData.exists() && root.child('brawlbox6/names').child($to).val() === auth.uid))",
+     ".validate":"newData.val() === true"
+    }
+   }
+  },
+  "invites": {
+   "$to": {
+    ".read":"auth != null && root.child('brawlbox6/names').child($to).val() === auth.uid",
+    "$from": {
+     ".write":"auth != null && ((!newData.exists() && (root.child('brawlbox6/names').child($to).val() === auth.uid || root.child('brawlbox6/names').child($from).val() === auth.uid)) || (root.child('brawlbox6/names').child($from).val() === auth.uid && root.child('brawlbox6/inbox').child($to).child($from).exists() && root.child('brawlbox6/inbox').child($from).child($to).exists()))",
+     ".validate":"newData.isString() && newData.val().matches(/^[A-F0-9]{12}$/)"
+    }
+   }
+  },
+  "queues": {
+   "$kind": {
+    ".read":"auth != null",
+    ".write":"auth != null && ($kind === 'quick' || $kind === 'ranked') && (!newData.exists() || ((!data.exists() || data.child('time').val() < now-45000 || data.child('uid').val() === auth.uid) && newData.child('uid').val() === auth.uid))",
+    ".validate":"newData.child('time').isNumber() && newData.child('time').val() <= now+15000 && newData.child('code').isString() && root.child('brawlbox6/rooms').child(newData.child('code').val()).child('host/uid').val() === auth.uid"
+   }
+  },
+  "rooms": {
+   "$id": {
+    ".read":"auth != null && (!data.exists() || !data.child('guest').exists() || data.child('host/uid').val() === auth.uid || data.child('guest/uid').val() === auth.uid)",
+    ".write":"auth != null && ((!data.exists() && newData.child('host/uid').val() === auth.uid && !newData.child('guest').exists()) || (!newData.exists() && data.child('host/uid').val() === auth.uid))",
+    ".validate":"$id.matches(/^[A-F0-9]{12}$/) && newData.hasChildren(['host','kind','arena']) && newData.child('arena').isNumber() && newData.child('arena').val() >= 0 && newData.child('arena').val() < 8 && newData.child('kind').val().matches(/^(online|quick|ranked|coop)$/)",
+    "host":{".validate":"newData.child('name').isString() && root.child('brawlbox6/names').child(newData.child('name').val()).val() === auth.uid && newData.child('id').isNumber() && newData.child('id').val() >= 0 && newData.child('id').val() < 11 && newData.child('rating').isNumber()"},
+    "guest":{
+     ".write":"auth != null && !data.exists() && data.parent().child('host/uid').val() !== auth.uid && newData.child('uid').val() === auth.uid && (data.parent().child('kind').val() !== 'coop' || (data.parent().child('friend').val() === newData.child('name').val() && root.child('brawlbox6/inbox').child(newData.child('name').val()).child(data.parent().child('host/name').val()).exists() && root.child('brawlbox6/inbox').child(data.parent().child('host/name').val()).child(newData.child('name').val()).exists()))",
+     ".validate":"newData.child('name').isString() && root.child('brawlbox6/names').child(newData.child('name').val()).val() === auth.uid && newData.child('id').isNumber() && newData.child('id').val() >= 0 && newData.child('id').val() < 11 && newData.child('rating').isNumber()"
+    },
+    "state":{".write":"auth != null && data.parent().child('host/uid').val() === auth.uid",".validate":"newData.isString() && newData.val().length < 24000"},
+    "input":{".write":"auth != null && data.parent().child('guest/uid').val() === auth.uid",".validate":"newData.isString() && newData.val().length < 600"},
+    "left":{".write":"auth != null && data.parent().child('guest/uid').val() === auth.uid && newData.val() === true"}
+   }
+  }
+ }
+}

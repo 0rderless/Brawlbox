@@ -64,7 +64,7 @@ function panel(label){
  $('help').innerHTML=over?'Three stocks • '+maps[map].name:'<b>'+roster[choice][3]+'</b> · '+moveHints[choice][0]+'<br><b>'+ultimates[choice][0]+'</b> · '+moveHints[choice][1]+'<br><br>Use the stick to move. Jump from the ground, then jump twice in the air. Push down to fast-fall. Tap Attack for combos or hold for a heavy hit. Swipe Attack ↑ to launch, ↓ to spike or sideways to throw (Ontro fires a burst). Jump after a launcher to chase. Air Special recovers, or dive with Down + Special.<br><br>Dodge just before impact to parry. Hold Special to charge. Tap it at full power for an ultimate. Dodge after a hit to chase.<br><br>WASD / arrows · Space jump · J attack · U launch · O spike · K special · L dodge · I throw · Esc pause';
  $('resume').textContent=over?'Rematch':mode?'Resume':'Got it'
 }
-$('train').onclick=()=>showPicker(true,'train');$('duel').onclick=()=>['online','ranked'].includes(selectedMode)?lobby(selectedMode):showPicker(true,selectedMode);$('reset').onclick=()=>start('train');
+$('train').onclick=()=>showPicker(true,'train');$('duel').onclick=()=>['online','ranked','quick','coop','friends'].includes(selectedMode)?lobby(selectedMode):showPicker(true,selectedMode);$('reset').onclick=()=>start('train');
 $('tips').onclick=()=>panel('Controls');$('pause').onclick=()=>panel('Paused');
 $('format').onclick=chooseFormat;
 $('career').onclick=accountDesk;
@@ -75,10 +75,10 @@ $('resume').onclick=()=>{
    if(series.network){goHome();return lobby(selectedMode)}
    start(mode,series.next);return
  }
- paused=false;$('panel').hidden=true
+ paused=false;$('panel').hidden=true;if(!mode&&typeof hub==='function')hub()
 };
 function request(k,charge=0){if(!mode||paused||over)return;
- if(connected&&k!=='attack'){sendAction(k,charge);return}
+ if(connected&&!window.bbHosting&&k!=='attack'){sendAction(k,charge);return}
  if(k==='attack'){p.hold={t:0};return}
  p.queue={k,charge,until:clock+(assist?.24:.13)}
 }

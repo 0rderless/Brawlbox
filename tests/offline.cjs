@@ -27,9 +27,9 @@ vm.runInNewContext(fs.readFileSync('sw.js','utf8'),{self,URL,caches,fetch:async 
  assert(store.size>=23);
  const html=fs.readFileSync('index.html','utf8');
  const scripts=Array.from(html.matchAll(/<script src="([^"]+)"/g),m=>m[1]);
- assert.equal(scripts.length,10);
- for(const asset of [...scripts,'style.css?v=5.2','art/ontro.webp?v=5.2','art/zuri.webp?v=5.2']){
-   assert(asset.endsWith('?v=5.2'));
+ assert.equal(scripts.length,12);
+ for(const asset of [...scripts,'style.css?v=6.0','art/ontro.webp?v=6.0','art/zuri.webp?v=6.0']){
+   assert(asset.endsWith('?v=6.0'));
    const url=new URL(asset,scope);
    let result;
    handlers.fetch({request:{method:'GET',url:url.href},respondWith:value=>result=value});

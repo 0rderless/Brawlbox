@@ -1,10 +1,17 @@
 {
   "name": "brawlbox",
-  "version": "5.2.0",
+  "version": "6.0.0",
   "private": true,
-  "engines": {"node": ">=24"},
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "start": "node server/game.cjs",
-    "test": "node tests/smoke.cjs && node tests/offline.cjs && node tests/update.cjs && node tests/server.cjs"
+    "test": "node tests/smoke.cjs && node tests/offline.cjs && node tests/update.cjs && node tests/server.cjs",
+    "test:cloud": "node tests/cloud.cjs"
+  },
+  "devDependencies": {
+    "firebase": "11.10.0",
+    "jsdom": "26.1.0"
   }
 }

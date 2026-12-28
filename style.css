@@ -192,3 +192,51 @@ button:not(.gold){background-color:#0b2247}
  #home h1{font-size:7.4vh}
  #home #cards button:nth-child(7){font-size:1.68vh}
 }
+
+/* Lobby */
+#hub{--g:max(3vw,env(safe-area-inset-left),env(safe-area-inset-right));background:linear-gradient(90deg,#04153375,transparent 42%,#09173d38),linear-gradient(#041537c9,transparent 35%,#03153520 52%,#03102ff5);isolation:isolate}
+#hub header,#hub footer,#hub nav,#missions,#brand,#showcase,#toHub{position:absolute}
+#hub header,#hub footer{left:var(--g);right:var(--g);display:flex;align-items:center;gap:1vw;z-index:2}
+#hub header{top:max(2.5vh,env(safe-area-inset-top))}
+#hub button:not(.gold):not(#showcase),#missions,#money{background:linear-gradient(145deg,#173767ee,#071634f5);border:1px solid #a6daff80;box-shadow:0 4px #041435}
+#hub button{min-height:clamp(34px,10vh,53px);font-size:clamp(12px,3.3vh,18px);padding:0 1.8vw}
+#myProfile{display:grid;grid-template-columns:auto 1fr;align-items:center;text-align:left;column-gap:10px;margin-right:auto;padding:4px 14px!important}
+#crest{grid-row:span 2;color:#ffdc52;font-size:23px}
+#hub small,#hub span{letter-spacing:.03em}
+#myRank,#mastery,#hub nav span{font-size:clamp(10px,2.5vh,13px);color:#84ffdf}
+#money{border-radius:40px;padding:7px 14px;color:#ffe067}
+#brand{left:var(--g);top:23%;text-align:center}
+#brand h1{font-size:min(6vw,11.4vh);margin-bottom:10px}
+#brand small{letter-spacing:.26em;color:#fff5bb}
+#showcase{inset:12% 30% 12%;background:transparent;box-shadow:none;border:0;padding:0!important;display:flex;align-items:center;flex-direction:column;justify-content:center}
+#hero{display:block;height:81%;width:100%;object-fit:contain;filter:drop-shadow(0 8px 6px #050e4780)}
+#heroName{font:italic 1000 clamp(16px,5vh,36px)/1 system-ui;text-shadow:0 3px #101e4b}
+#mastery{padding:4px 10px;background:#081e40c9;border-radius:9px;margin-top:4px}
+#missions{left:var(--g);width:min(26vw,300px);border-radius:14px;top:48%;padding:2.6vh 1.6vw;font-size:clamp(12px,3.4vh,19px)}
+#missions small,#hub nav span{color:#ffdd73;font-size:clamp(9px,2.4vh,13px)}
+#track{height:6px;background:#040f2d;border-radius:6px;margin:1.8vh 0 1vh;overflow:hidden}
+#track div{height:100%;background:#52f5cf}
+#dailyBonus{font-size:11px;color:#b3d7ff}
+#hub nav{right:var(--g);width:24%;display:grid;gap:2vh;top:29%}
+#hub nav button{display:flex;justify-content:space-between;align-items:center;font-style:italic;font-size:clamp(14px,4vh,24px);min-height:12vh}
+#hub footer{bottom:max(4vh,env(safe-area-inset-bottom));justify-content:space-between}
+#hub footer button{min-width:20%;min-height:12vh;text-transform:uppercase}
+#hub #mainPlay{width:27%;font-size:clamp(21px,6vh,36px);background:linear-gradient(115deg,#fff7ad,#ffda44 40%,#ffb52a);transform:skew(-6deg)}
+#toHub{right:max(60px,calc(env(safe-area-inset-right) + 56px));top:10px;min-height:33px;font-size:12px}
+@media(orientation:portrait){
+ #brand{top:13%;left:0;width:100%}#brand h1{font-size:11vw}
+ #showcase{inset:21% 7% 37%}
+ #hub nav{top:auto;bottom:max(16vh,calc(12vh + env(safe-area-inset-bottom)));width:94%;grid-template-columns:1fr 1fr 1fr;gap:6px}
+ #hub nav button{min-height:8vh;justify-content:center;font-size:15px;flex-direction:column}
+ #missions{top:64%;width:94%;padding:1vh 3vw;font-size:14px}#missions small{display:none}#dailyBonus{position:absolute;right:14px;top:1vh}#track{margin:1vh 0}
+ #hub #mainPlay{width:61%}#hub footer button{min-height:9vh;width:35%}
+ #hub header button,#hub header #money{font-size:12px}#myProfile{column-gap:4px;padding:4px 7px!important}#crest{font-size:14px}#myName{max-width:28vw;overflow:hidden;text-overflow:ellipsis}#myRank{font-size:9px}
+ #money{padding:6px}#hub header{top:max(1vh,env(safe-area-inset-top))}
+}
+#hub small{display:block}
+#settings svg,#crest svg{display:block}
+#hub #settings{padding:0 11px}
+#money:before{content:"";display:inline-block;width:11px;height:11px;transform:rotate(45deg);margin-right:9px;background:#ffc834;border:2px solid #fff0a3;box-shadow:0 2px #a84e12}
+#mainPlay:after{content:"";display:inline-block;margin-left:.66em;border:.34em solid transparent;border-left:.52em solid #251a37}
+#deskBody .wide button{margin:4px;min-height:38px}
+@media(orientation:portrait){#hub #missions small{display:none}#hub #settings{padding:0 7px}}

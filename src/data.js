@@ -10,7 +10,7 @@ const roster=[
  ['KRAKEN','#ff8231','Iron fists','Magma breath',96,12,.34],
  ['VESPER','#19cabb','Pirate cutlass','Black sail',105,10,.30],
  ['RUNE','#e2b33b','Sun staff','Sand cyclone',118,10,.33],
- ['ZURI','#cf68ff','Black flame','Void burst',245,11,.52]
+ ['ZURI','#cf68ff','Black flame','Void lance',245,11,.52]
 ];
 const maps = [
  {name:'Summit', ledges:[[-325,-154,-112],[154,325,-112],[-70,70,-76],[-227,-68,-224],[68,227,-224]]},
@@ -45,5 +45,5 @@ const moveHints=[
  ['Breathe fire in a wide cone.','Smash the ground twice to erupt lava on both sides.'],
  ['Ride a rising cutlass wave.','Call down three cannonballs along the deck.'],
  ['Lift opponents in a sand tornado.','Summon a sand pillar that carries enemies skyward.'],
- ['Shoot an exploding black fireball.','Pull enemies into a black star, then detonate it.']
+ ['Channel a black beam that launches enemies.','Pull enemies into a black star, then detonate it.']
 ];
