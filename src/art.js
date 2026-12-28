@@ -116,7 +116,7 @@ function ready(){
 heroes.onload=motion.onload=ontro.onload=ready;
 heroes.onerror=motion.onerror=ontro.onerror=()=>{$('gear').textContent='Fighter art failed to load. Reload to retry.'};
 for(const img of extraSheets){img.onload=ready;img.onerror=heroes.onerror}
-ontro.src='art/ontro.webp?v=6.1-twin';
+ontro.src='art/ontro.webp?v=6.1-hooks';
 heroes.src='art/heroes.webp';
 motion.src='art/motion.webp';
 
@@ -290,25 +290,32 @@ function luxAttack(f,color){
  grasp(4,x+25*Math.cos(angle),y+25*Math.sin(angle),angle,color,.82)
 }
 
-// Both elbows and wrists advance on the same beat. The two striking paths
-// stay separated perpendicular to the aim, including on vertical attacks.
+// Lead and rear hooks wind up on opposite sides. The free baton trails
+// the wrist through the arc, then folds back as the hand returns to guard.
 function cobraSwing(m,age){
- const interval=m.signature?(m.interval||.0675):m.ultimate?.1:0;
- const beat=interval&&age>=0?(age+.00001)%interval:age;
- const ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
- const drive=age<0?ease(1+age/Math.min(.09,m.wind)):
-   interval?.74+.26*Math.cos(beat*tau/interval):1-ease((beat-.038)/.135);
- const arc=age<0?.55*(1-drive):interval?.62*Math.sin(beat*tau/interval):.74*ease(beat/.125);
- const angle=m.ultimate?0:m.angle;
- const aim=angle*drive;
- const x=19-12*drive+35*drive*Math.cos(aim),y=-46+35*drive*Math.sin(aim);
- const spread=14+3*Math.abs(arc);
- return [-1,1].map(d=>({
-   x:x-d*spread*Math.sin(aim)+(d<0?4:-2),
-   y:y+d*spread*Math.cos(aim),
-   angle:aim+d*arc*.54,
-   bend:aim+d*arc*1.13
- }))
+ const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+ const interval=m.signature?(m.interval||.0675):m.ultimate?.1:m.hookGap;
+ const count=m.signature?8:m.ultimate?5:m.hookGap?2:1;
+ const aim=m.ultimate?0:m.angle,span=Math.min(interval||.13,.125);
+ return [0,1].map(j=>{
+   const side=j?1:-1;
+   let t=1;
+   for(let n=j;n<count;n+=2){
+     const delta=age-n*(interval||0);
+     if(Math.abs(delta)<Math.abs(t))t=delta
+   }
+   const u=t/span;
+   const reach=ease((u+.54)/.54)*(1-ease((u-.07)/.75));
+   const wind=ease((u+.86)/.45)*(1-ease((u+.41)/.41));
+   const follow=ease(u/.42)*(1-ease((u-.42)/.48));
+   const turn=side*(wind-follow);
+   const ax=41*reach-6*wind,ay=turn*18+side*6;
+   const x=12*(1-reach)+ax*Math.cos(aim)-ay*Math.sin(aim);
+   const y=-47+ax*Math.sin(aim)+ay*Math.cos(aim)+side*5*(1-reach);
+   const angle=aim*reach+side*(1-reach)*.52+turn*.68;
+   const bend=aim*reach+side*(1-reach)*2.38+turn*1.54;
+   return {x,y,angle,bend,reach,side,trail:u>-.22&&u<.56}
+ })
 }
 function cobraAttack(f,color){
  const img=extraSheets[7],m=f.move;
@@ -320,27 +327,32 @@ function cobraAttack(f,color){
  }
  c.save();c.lineJoin=c.lineCap='round';
  // Exclude the two fixed arms, keeping the scarf, head, chest and legs.
- c.save();c.scale(97/315,97/315);c.translate(-175,-313);
+ c.save();c.transform(1,0,(wrists[1].reach-wrists[0].reach)*.055,1,0,0);c.scale(97/315,97/315);c.translate(-175,-313);
  c.beginPath();
  for(const [x,y] of [[0,0],[349,0],[349,105],[254,105],[230,136],[214,139],[205,174],[212,203],[349,203],[349,319],[0,319],[0,212],[151,206],[151,145],[0,146]])c.lineTo(x,y);
  c.closePath();c.clip();paint();c.restore();
  for(let j=0;j<2;j++){
    const w=wrists[j],sx=j?-7:12,sy=j?-43:-50;
-   const rot=Math.atan2(w.y-sy,w.x-sx),length=Math.hypot(w.x-sx,w.y-sy);
+   const elbowX=sx+(w.x-sx)*.39-7*(1-w.reach);
+   const elbowY=sy+(w.y-sy)*.35+10+6*(1-w.reach);
+   line('#120e20',13,sx,sy,elbowX,elbowY);
+   line('#cd7340',10,sx,sy,elbowX,elbowY);
+   line('#ffc17e',5,sx,sy-1,elbowX,elbowY-2);
+   const rot=Math.atan2(w.y-elbowY,w.x-elbowX),length=Math.hypot(w.x-elbowX,w.y-elbowY);
    // The painted arm pivots at the shoulder, and the knuckles anchor the handle.
-   oval('#0a1719',sx,sy,6.5);oval('#f1ab69',sx,sy,5.3);
-   c.save();c.translate(sx,sy);c.rotate(rot);c.scale(length/87,.34);c.transform(1,12/87,0,1,0,0);
+   oval('#0a1719',sx,sy,6);oval('#13894e',sx,sy,5);line('#76f087',1.5,sx-3,sy-2,sx+2,sy-3);
+   c.save();c.translate(elbowX,elbowY);c.rotate(rot);c.scale(length/87,.34);c.transform(1,12/87,0,1,0,0);
    c.translate(-220,-153);c.beginPath();
    for(const [x,y] of [[213,151],[222,137],[242,135],[265,116],[329,110],[335,166],[241,169],[219,171],[212,164]])c.lineTo(x,y);
    c.closePath();c.clip();paint();c.restore();
    const ex=w.x+13*Math.cos(w.angle),ey=w.y+13*Math.sin(w.angle);
    const hx=ex+16*Math.cos(w.bend),hy=ey+16*Math.sin(w.bend);
    const tipX=hx+26*Math.cos(w.bend),tipY=hy+26*Math.sin(w.bend);
-   if(age>=0&&(age<.16||m.signature||m.ultimate)){
-     const sign=j?-1:1;
+   if(w.trail){
+     const sign=w.side;
      c.save();c.globalAlpha=.56;
-     line(color,4,tipX,tipY,tipX-5,tipY-sign*11,tipX-15,tipY-sign*20);
-     line('#e6ffdc',1.4,tipX,tipY,tipX-5,tipY-sign*11);c.restore()
+     line(color,4,tipX,tipY,tipX-5,tipY+sign*11,tipX-15,tipY+sign*20);
+     line('#e6ffdc',1.4,tipX,tipY,tipX-5,tipY+sign*11);c.restore()
    }
    baton(w.x-10*Math.cos(w.angle),w.y-10*Math.sin(w.angle),w.angle,23);
    chain(ex,ey,hx,hy,2);baton(hx,hy,w.bend,26);

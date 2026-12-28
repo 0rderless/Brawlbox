@@ -185,6 +185,12 @@ function action(f,t,k,smart,vertical,aim=null){
  if(!special&&!smart&&vertical<-.6)angle=-1.33;
  if(!f.ground&&vertical>.62&&!recover)angle=1.35;
  f.move={charged,punish,gun:f.i===5&&!dive&&!recover,chain,signature,dive,angle,reach:reach+(heavy?25:0),power:Math.round(power*(heavy?2:special?1.55:chain===3?1.35:1)),end:Math.max(duration,wind+.12)+(heavy?.21:special?.18:0),wind,t:0,strong:punish||heavy||special||chain===3,special};
+ if(f.i===11&&!special&&!f.toss){
+   f.move.hookGap=heavy?.155:.112;
+   f.move.hookPower=f.move.power;
+   f.move.hookStrong=f.move.strong;
+   f.move.end=Math.max(f.move.end,wind+f.move.hookGap+.105)
+ }
  if(f.i===7&&!special)f.move.pair=true;
  f.move.orb=f.i===10&&!special;
  if(f.move.orb)f.move.followAt=wind+.12;
@@ -233,14 +239,7 @@ function strike(f,t,m){
    freeze=.05;spark((f.x+t.x)/2,f.y-46,'#fff293',28);tone(800);announce('CLASH');return
  }
  const owner=f.owner||f;
- const dual=f.i===11&&!f.owner&&!f.toss&&!m.ultimate&&(!m.signature||!m.finalPulse);
- const contacts=dual?2:1;
- owner.dealt+=m.power;owner.landed+=contacts;t.taken+=m.power;
- if(dual){
-   m.contactX=dx;m.contactY=dy;
-   if(m.signature&&f.move){f.move.contactX=dx;f.move.contactY=dy}
-   spark(t.x,t.y-62,'#97ffab',9)
- }
+ owner.dealt+=m.power;owner.landed++;t.taken+=m.power;
  t.lastHitter=owner.slot;t.hitTime=clock;
  if(!m.ultimate)owner.energy=Math.min(100,owner.energy+m.power*1.25);
  t.energy=Math.min(100,t.energy+m.power*.72);
@@ -311,7 +310,7 @@ function strike(f,t,m){
    }
    for(let n=0;n<4;n++)spark(t.x,t.y-n*26,roster[f.i][1],15)
  }
- if(m.chain&&m.chain<3&&!m.gun){
+ if(m.chain&&m.chain<3&&!m.gun&&(!m.hookGap||m.secondHook)){
    t.stun=Math.max(.24,m.end-m.t+.095);t.vx*=.48;
    f.link=.28;
  }
@@ -334,6 +333,7 @@ function strike(f,t,m){
      announce('SPIKE ↓');
    }
  }
+ if(m.hookGap&&!m.secondHook){t.vx*=.22;t.vy=0;t.flash=.055}
  if(m.pair){
    m.contactX=dx;m.contactY=dy;
    spark(t.x,t.y-64,roster[f.i][1],10)
@@ -343,8 +343,9 @@ function strike(f,t,m){
  const impactY=t.y-(finisher?76:m.pair?33:36);
  spark(t.x,impactY,roster[f.i][1],finisher?30:18);spark(t.x,impactY,'#fffacb');
  if(finisher){shake=9;freeze=.09;tone(64,.21)}
+ else if(m.hookGap&&!m.secondHook){freeze=.016;shake=2}
  else if([7,11,12].includes(f.i)&&m.signature&&!m.finalPulse){shake=1;freeze=.004}else{shake=m.strong?7:3;freeze=m.strong?.064:.032}if(!finisher)tone(m.strong?93:144,.16);
- if(f===p||f.owner===p){hits=clock-(p.hitAt??-10)<.87?hits+contacts:contacts;p.hitAt=clock;best=Math.max(best,hits);damage=m.power;
+ if(f===p||f.owner===p){hits=clock-(p.hitAt??-10)<.87?hits+1:1;p.hitAt=clock;best=Math.max(best,hits);damage=m.power;
    if(b.dummy&&hits>record){
      record=hits;
      try{localStorage.brawlBest=record}catch{}
@@ -528,6 +529,18 @@ function update(f,t,dt){
  if(f.approach>0){let advance=Math.min(f.approach,dt*900);f.x+=f.face*advance;f.approach-=advance}
  if(m.ultimate){
    ultimateTick(f,m)
+ }else if(m.hookGap){
+   const age=m.t-m.wind;
+   if(!m.secondHook&&age>=m.hookGap){
+     m.secondHook=true;m.hit=false
+   }
+   const beat=age-(m.secondHook?m.hookGap:0);
+   if(beat>=0&&beat<.052){
+     const first=Math.floor(m.hookPower/2);
+     m.power=m.secondHook?m.hookPower-first:first;
+     m.strong=!!m.secondHook&&m.hookStrong;
+     strike(f,t,m)
+   }
  }else if(f.i===12&&!f.toss){
    ballTick(f,m)
  }else if(m.orb){

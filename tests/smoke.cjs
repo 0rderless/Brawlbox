@@ -6,7 +6,7 @@ let document={getElementById:id=>els[id]??=el(),createElement:el,querySelectorAl
 vm.runInNewContext(['data','core','league','art','controls','combat','setup','scene'].map(n=>require('fs').readFileSync('src/'+n+'.js','utf8')).join('\n')+`
 assert.equal($('cards').children.length,13);
 assert.equal($('cards').children[5].children[1],'ONTRO');
-assert(ontro.src.endsWith('ontro.webp?v=6.1-twin'));
+assert(ontro.src.endsWith('ontro.webp?v=6.1-hooks'));
 $('cards').children[5].onclick();
 assert.equal(choice,5);assert($('gear').textContent.includes('Dual pistols'));
 function run(n){for(let i=0;i<n&&!paused;i++)step(1/120);render(1)}
@@ -35,9 +35,9 @@ for(choice=0;choice<roster.length;choice++){
  if(choice===7){
    run(12);assert(p.move.pair&&p.move.hit&&b.percent===11);
    run(16);assert(hits===1)
- }else run(22);
+ }else run(choice===11?32:22);
  assert(b.percent===roster[choice][5]);console.log(choice,b.percent);
- start('train');p.x=40;request('attack');run(48);release('attack');run(30);assert(b.percent===2*roster[choice][5])
+ start('train');p.x=40;request('attack');run(48);release('attack');run(choice===11?48:30);assert(b.percent===2*roster[choice][5])
  start('train');p.x=55;request('special');run(26);assert(b.percent>0);start('train');request('dodge');run(10);assert(p.inv>0);start('train');request('jump');run(20);assert(p.y<0);
  start('train');p.x=403;run(200);assert(p.ground&&p.x>0&&p.x<=360);
  start('duel');run(1200);console.log('bot',p.percent,p.lives);assert(p.percent>0||p.lives<3)
@@ -324,7 +324,7 @@ for(let j=0;j<6;j++){
 assert.equal(units[1].percent,19);assert.equal(units[3].percent,19);
 assert(units[1].vx>0&&units[3].vx<0);assert.equal(units[2].percent,0);
 choice=11;start('train');p.x=25;request('special');run(120);
-assert.equal(p.landed,17);assert(b.percent===14);
+assert.equal(p.landed,9);assert(b.percent===14);
 console.log('Warden spin hits both sides without friendly fire. Cobra lands eight strikes and a kick.');
 
 for(const face of [-1,1]){
@@ -340,7 +340,10 @@ for(const face of [-1,1]){
  }
  choice=11;start('train');p.x=0;b.x=face*98;p.face=face;
  action(p,b,'light',false,0);update(p,b,.06);
- assert.equal(p.landed,2);assert.equal(b.percent,9);assert.equal(p.move.contactX,98)
+ assert.equal(p.landed,1);assert.equal(b.percent,4);
+ const first=cobraSwing(p.move,0),second=cobraSwing(p.move,p.move.hookGap);
+ assert(first[0].x>first[1].x+20&&second[1].x>second[0].x+20);
+ update(p,b,.112);assert.equal(p.landed,2);assert.equal(b.percent,9)
 }
-console.log('Ball travel, outer edge, misses and simultaneous nunchucks passed')
+console.log('Ball travel, outer edge, misses and alternating nunchuck hooks passed')
 `,{window:windowMock,performance,events,Image:class {naturalWidth=1619;width=1672;height=941},fake,document,assert,console,innerWidth:844,innerHeight:390,devicePixelRatio:2,requestAnimationFrame(){},onresize:null,onpointerup:null,onpointerdown:null,onpointermove:null,onpointercancel:null,onkeydown:null,onkeyup:null,onblur:null})
