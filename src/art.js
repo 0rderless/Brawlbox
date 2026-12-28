@@ -223,7 +223,7 @@ function fighter(f){
  }
  if(f.stun)c.rotate(clamp(-f.vx*face/1950,-.6,.6));
  if(f.hold||m&&!active&&m.t<m.wind)c.rotate(-.12);
- if(m&&!spin&&!f.stun&&!breathing){
+ if(m&&!spin&&!f.stun&&!breathing&&!(i===7&&m.signature)){
    const u=m.t-m.wind;
    const pulse=volley&&m.pulse>=0?u-(m.ultimate?ultimateBeats[5][m.pulse]:m.pulse*m.interval):u;
    const kick=pulse<0?0:Math.sin(Math.PI*clamp(pulse/.135,0,1))**.65;
@@ -415,6 +415,8 @@ function metalMan(row,x,y,h,m,trim){
  const running=row===1||row===4,attack=m&&m.t>=m.wind;
  const rush=attack&&m.signature,upper=attack&&m.ultimate;
  const n=m?.pulse??0;
+ const rear=rush||upper?n%2===1:row===2&&m?.rear;
+ const finish=rush&&m.finalPulse;
  const age=rush?m.t-m.wind-n*m.interval:upper?m.t-m.wind-(n?.24:0):0;
  const lean=row===5?-10:running||rush||row===2?6:0;
  for(const d of [-1,1]){
@@ -434,16 +436,22 @@ function metalMan(row,x,y,h,m,trim){
    if(row===7)gy=-22;
    if(row===3&&front)gy=-80;
    if(row===8){gx-=9;gy=-48}
-   const punching=(rush||upper)?front===(n%2===0):front&&row===2;
+   const punching=(rush||upper||row===2)&&front!==!!rear;
    if(punching){
-     const force=rush?Math.max(0,1-age/m.interval):upper?clamp(1-age/.25,0,1):1;
+     const force=rush?clamp(1-(age-.018)/(finish?.102:m.interval-.018),0,1):upper?clamp(1-age/.25,0,1):m?clamp((.15-(m.t-m.wind))/.09,0,1):1;
      gx=25+force*(rush?m.reach-52:upper?95:37);
      gy=-45+(rush?Math.sin(n*4)*11+Math.tan(m.angle)*gx:upper&&n?-59*force:Math.sin(m?.angle||0)*41);
+     if(rush){
+       const hitX=m.contactX??m.reach;
+       gx=sign*29+force*(Math.max(22,hitX-lean-6)-sign*29);
+       gy=-42+force*((m.contactY??Math.tan(m.angle)*hitX)+(finish?-34:n%2?4:-4));
+     }
      if(rush||upper)for(let j=-1;j<=1;j++)line(j?light:ice,2,ax,ay+j*9,gx,gy+j*9)
    }
    line(dark,16,ax,ay,gx,gy);line(shade,12,ax,ay,gx,gy);line(ice,3,ax,ay-3,gx,gy-3);
    oval(dark,ax,ay,12);oval(steel,ax,ay,10);oval(shade,ax,ay+2,8);oval(light,ax,ay,4);
-   c.save();c.translate(gx,gy);c.rotate(punching?-.05:sign*-.26);
+   c.save();c.translate(gx,gy);c.rotate(punching?(finish?-.38:-.05):sign*-.26);
+   if(punching&&finish)c.scale(1.3,1.3);
    plate(shade,-14,-8,-6,-14,8,-13,14,-7,13,8,6,14,-9,11,-15,3);
    plate(steel,-12,-7,-6,-12,4,-11,6,7,-6,9,-13,3);
    line(ice,2,-10,-6,-5,-10,2,-9);line(gold,3,-10,-1,-7,5);
@@ -453,7 +461,7 @@ function metalMan(row,x,y,h,m,trim){
    plate(steel,-6,4,1,1,8,5,6,10,-3,10);
    c.restore()
  }
- if(!(rush||upper)||n%2===0)arm(false);
+ if(!rear)arm(false);
  plate(shade,-21,-59,-8,-65,16,-62,23,-52,13,-28,-10,-26);
  plate(steel,-20,-57,-8,-61,5,-56,21,-60,15,-44,4,-38,-10,-43);
  line(ice,3,-15,-55,4,-50,17,-56);
@@ -467,6 +475,6 @@ function metalMan(row,x,y,h,m,trim){
  plate(steel,0,-70,12,-68,21,-70,17,-61,7,-61);
  for(let j=7;j<17;j+=4)line(dark,1.8,j,-66,j,-63);
  oval(dark,-13,-74,7);oval(shade,-13,-74,5);oval(gold,-13,-74,3);
- arm(true);if((rush||upper)&&n%2===1)arm(false);
+ arm(true);if(rear)arm(false);
  c.restore()
 }

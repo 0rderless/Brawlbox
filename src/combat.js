@@ -156,6 +156,7 @@ function action(f,t,k,smart,vertical){
  if(!special&&!smart&&vertical<-.6)angle=-1.33;
  if(!f.ground&&vertical>.62&&!recover)angle=1.35;
  f.move={charged,punish,gun:f.i===5&&!dive&&!recover,chain,signature,dive,angle,reach:reach+(heavy?25:0),power:Math.round(power*(heavy?2:special?1.55:chain===3?1.35:1)),end:Math.max(duration,wind+.12)+(heavy?.21:special?.18:0),wind,t:0,strong:punish||heavy||special||chain===3,special};
+ if(f.i===7&&!special){f.move.rear=!!f.nextRear;f.nextRear=!f.nextRear}
  f.move.orb=f.i===10&&!special;
  if(signature){
    const m=f.move;
@@ -225,7 +226,7 @@ function strike(f,t,m){
      if(f.i===4){t.frozen=.42;t.stun=.47;t.vx*=.46}
      if(f.i===5)f.vx=-f.face*148;
      if(f.i===8){f.vy=-406;f.vx=f.face*235}
-     if(f.i===7){t.vx=f.face*force*1.08;t.vy=-force*.67}
+     if(f.i===7){t.vx=f.face*force*1.18;t.vy=-force*.91}
      if(f.i===10){
        const launch=(490+Math.max(0,t.percent-45)*3.9)*(1+m.charged*.24);
        t.vx=f.face*launch;t.vy=-launch*.62;t.stun=.36
@@ -278,7 +279,11 @@ function strike(f,t,m){
    }
  }
  t.ground=false;
- spark(t.x,t.y-36,roster[f.i][1],18);spark(t.x,t.y-36,'#fffacb');if(f.i===7&&m.signature&&!m.finalPulse){shake=1;freeze=.004}else{shake=m.strong?7:3;freeze=m.strong?.064:.032}tone(m.strong?93:144,.16);
+ const finisher=f.i===7&&m.signature&&m.finalPulse;
+ const impactY=t.y-(finisher?76:36);
+ spark(t.x,impactY,roster[f.i][1],finisher?30:18);spark(t.x,impactY,'#fffacb');
+ if(finisher){shake=9;freeze=.09;tone(64,.21)}
+ else if(f.i===7&&m.signature&&!m.finalPulse){shake=1;freeze=.004}else{shake=m.strong?7:3;freeze=m.strong?.064:.032}if(!finisher)tone(m.strong?93:144,.16);
  if(f===p||f.owner===p){hits=clock-(p.hitAt??-10)<.87?hits+1:1;p.hitAt=clock;best=Math.max(best,hits);damage=m.power;
    if(b.dummy&&hits>record){
      record=hits;
@@ -294,6 +299,7 @@ function signatureTick(f,m){
  if(n===m.pulse)return;
  m.pulse=n;
  m.finalPulse=n===count-1;
+ if(f.i===7){delete m.contactX;delete m.contactY}
  if(f.i===0&&n===1){
    const end=f.x;
    f.x=m.start;m.start=end
@@ -321,6 +327,7 @@ function signatureTick(f,m){
      x>=-12&&x*Math.cos(m.angle)+y*Math.sin(m.angle)<=m.reach&&Math.abs(y*Math.cos(m.angle)-x*Math.sin(m.angle))<33+12*m.charged
    ][f.i];
    if(!inside)continue;
+   if(f.i===7&&(m.contactX==null||x<m.contactX)){m.contactX=x;m.contactY=y}
    const part={...m,hit:false,power:Math.max(1,Math.round(m.base*(n+1)/count)-Math.round(m.base*n/count))};
    strike(f,t,part);
    if(f.move!==m)break
