@@ -73,9 +73,64 @@ function drawUnit(f){
  if(f.hold)box('#ffdf51',f.x-22,f.y-133,44*Math.min(1,f.hold.t/.32),5);
  for(let i=0;i<f.jumps;i++)oval('#14355e',f.x-4+i*8,f.y-105,3)
  }}
-function ui(el,f){
- let name=f.dummy?'DUMMY':roster[f.i][0],html='<span>'+name+(mode!=='train'?'<br>'+'◆'.repeat(clamp(f.lives,0,5)):'')+'</span><b style="color:'+(f.percent>=80?'#ff866c':'#fff')+'"> '+Number(f.percent)+'%</b>';
- if(el.last!==html){el.innerHTML=html;el.last=html}
+function damageColor(percent){
+ const hue=Math.round(132*(1-clamp(percent/150,0,1)));
+ return 'hsl('+hue+',92%,61%)'
+}
+function statusCard(){
+ const card=document.createElement('div'),icon=document.createElement('canvas');
+ icon.width=icon.height=96;
+ const label=document.createElement('span'),value=document.createElement('b'),bar=document.createElement('i');
+ card.className='fighterStatus';card.append(icon,label,value,bar);
+ return {card,icon,label,value,bar}
+}
+function showStatus(side,f,index){
+ const entry=side.entries[index],{card,icon,label,value,bar}=entry;
+ const id=f.dummy?'dummy':f.i+'-'+(f.skin||0);
+ if(entry.id!==id){
+   const pen=icon.getContext('2d');pen.clearRect(0,0,96,96);
+   if(f.dummy){
+     pen.fillStyle='#e6a25e';pen.fillRect(20,17,56,62);
+     pen.fillStyle='#302039';pen.fillRect(20,37,56,12);
+     pen.fillStyle='#fff382';pen.fillRect(32,40,7,6);pen.fillRect(56,40,7,6)
+   }else{
+     const old=c;c=pen;
+     if(f.skin)c.filter='hue-rotate('+f.skin+'deg) saturate(1.3)';
+     pose(f.i,0,44,143,150);c.filter='none';c=old
+   }
+   entry.id=id
+ }
+ const damage=Math.round(f.percent);
+ const who=f===p?'YOU':'P'+(f.slot+1);
+ const stocks=infiniteMatch()?'∞ '+(f.kos||0)+' KO':mode==='train'?'':'◆'.repeat(clamp(f.lives,0,5));
+ const caption=who+' '+stocks;
+ const key=caption+'|'+damage+'|'+f.out+'|'+id;
+ if(entry.key===key)return;
+ entry.key=key;
+ label.textContent=caption;
+ value.textContent=f.out?'OUT':damage+'%';
+ card.classList.toggle('eliminated',!!f.out);
+ card.style.setProperty('--damage',damageColor(damage));
+ bar.style.width=(f.out?0:Math.max(5,100-damage/1.5))+'%';
+ card.setAttribute('aria-label',who+' '+(f.dummy?'Dummy':roster[f.i][0])+' '+value.textContent+' '+stocks)
+}
+function matchHud(){
+ const left=$('left'),right=$('right'),count=units.length===4?2:1;
+ if(left.entries?.length!==count){
+   for(const side of [left,right]){
+     side.entries=Array.from({length:count},statusCard);
+     side.replaceChildren();side.append(...side.entries.map(e=>e.card))
+   }
+   $('hud').classList.toggle('four',count===2);
+   window.requestAnimationFrame(applyLayout)
+ }
+ showStatus(left,p,0);
+ let a=1,b=0;
+ for(const u of units){
+   if(u===p)continue;
+   if(u.team===p.team||(mode==='ffa'&&a<2))showStatus(left,u,a++);
+   else showStatus(right,u,b++)
+ }
 }
 function atmosphere(t){
  const colors=['#ffaecd','#ffc858','#e6edff','#83feff','#ffffff','#ffb138','#acfff7','#b5ff56'];
@@ -123,8 +178,7 @@ function render(t){
  c.restore();
  const labelMove=intro>0?stageLabel()+'   •   '+units.map(u=>u.handle||roster[u.i][0]).join(' / '):clock<noticeEnd?notice:'';
  if($('callout').textContent!==labelMove)$('callout').textContent=labelMove;
- ui($('left'),p);ui($('right'),b);
- if(units.length>2)$('extraStats').textContent=units.slice(2).map(u=>'P'+(u.slot+1)+' '+roster[u.i][0]+' '+(u.out?'OUT':u.percent+'% ×'+u.lives)).join('    ');
+ matchHud();
  const energy=Math.floor(p.energy);
  const aim=p.charge?.aim;
  $('special').classList.toggle('aiming',aim!=null);

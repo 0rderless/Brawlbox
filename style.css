@@ -18,8 +18,6 @@ small{font-size:11px;letter-spacing:3px;text-shadow:0 2px 4px #20142f}
 .assist[aria-pressed=true]{color:#75ffda}
 #tips{position:absolute;top:10px;right:max(12px,env(safe-area-inset-right));padding:0;width:43px}
 #hud{position:fixed;top:max(8px,env(safe-area-inset-top));left:0;right:0;display:flex;align-items:center;justify-content:center;gap:8px}
-.stat{min-width:min(24vw,152px);font-size:12px;padding:6px 10px;background:#17142fdd;border-radius:9px;border-bottom:3px solid var(--tone);display:flex;align-items:center;justify-content:space-between;gap:6px}
-.stat b{font-size:19px}
 #hud button{padding:0 12px}
 #readout{position:fixed;top:calc(max(8px,env(safe-area-inset-top)) + 49px);width:100%;text-align:center;font-size:12px;text-shadow:0 1px 4px #231835}
 #touch{--u:min(9vw,15vh,86px);position:fixed;bottom:max(12px,env(safe-area-inset-bottom));right:max(22px,env(safe-area-inset-right));width:calc(3.5 * var(--u));height:calc(2.7 * var(--u));pointer-events:none}
@@ -37,7 +35,6 @@ p{max-width:min(92vw,520px);font-size:clamp(12px,3.1vh,16px);line-height:1.6;fon
 #cards button{width:min(27vw,17vh)}
 .row{flex-wrap:wrap;width:94vw}
 button{padding:0 12px;font-size:12px}
-.stat{flex-direction:column;gap:0}
 #readout{margin-top:22px}
 }
 @media(max-height:450px){section{gap:2.4vh}#cards button{width:min(15vw,32vh);padding-bottom:4px}small{display:none}}
@@ -164,7 +161,6 @@ button:not(.gold){background-color:#0b2247}
 #deskBody span{display:block;font-size:12px;color:#8eddfb;font-weight:600;margin-top:3px}
 #deskBody .wide{grid-column:1/-1}
 #resultArt{height:min(19vh,146px);width:auto}
-#extraStats{position:fixed;top:calc(max(8px,env(safe-area-inset-top)) + 60px);left:50%;transform:translateX(-50%);padding:4px 9px;background:#102848da;border-radius:9px;font-size:11px;white-space:pre;pointer-events:none}
 #touch #special{background:linear-gradient(to top,#eea518 var(--energy,0%),#7121b6d9 var(--energy,0%))!important}
 @media(orientation:landscape) and (max-height:500px){
  #cards{width:108vh;margin-top:.7vh}
@@ -184,7 +180,6 @@ button:not(.gold){background-color:#0b2247}
  #home{gap:1.6vh}
  #loadout{width:96vw;flex-wrap:wrap;justify-content:center}
  #loadout button{font-size:10px;padding:0 6px}
- #extraStats{margin-top:25px}
  #deskBody{grid-template-columns:1fr}
  #callout{font-size:10px;max-width:95vw;white-space:normal;text-align:center}
 }
@@ -255,3 +250,25 @@ canvas#game,section,#panel{width:var(--screen-width,100%);height:var(--screen-he
 #special::before,#special::after{content:"";position:absolute;inset:2%;pointer-events:none;background:linear-gradient(white,white);clip-path:polygon(50% 0,61% 14%,39% 14%,50% 0,50% 100%,39% 86%,61% 86%,50% 100%)}
 #special::after{transform:rotate(90deg)}
 #touch #special.aiming{font-size:calc(var(--u)*.48);color:#ffed8a;border-color:#ffe475}
+#hud{gap:clamp(3px,1vw,10px);--card:clamp(98px,18vw,136px)}
+#hud.four{--card:clamp(88px,18vw,132px)}
+.squad{display:flex;gap:4px;--side:#56dafa}
+#right{--side:#ff8286}
+.fighterStatus{
+ width:var(--card);display:grid;grid-template-columns:36% 1fr;grid-template-rows:15px 19px 4px;
+ align-items:center;gap:0 4px;padding:3px 6px 4px 3px;border:1px solid #ffffff38;
+ background:linear-gradient(120deg,#182d51f7,#071329ed);box-shadow:0 2px 4px #00123280;
+ border-radius:12px;font-variant-numeric:tabular-nums;position:relative
+}
+.fighterStatus canvas{grid-row:1/4;width:100%;aspect-ratio:1;border:2px solid var(--side);border-radius:50%;background:#30446b}
+.fighterStatus span{font:900 clamp(8px,1.3vw,10px) system-ui;color:var(--side);white-space:nowrap}
+.fighterStatus b{color:var(--damage);font:900 clamp(13px,2.4vw,18px) system-ui;line-height:1}
+.fighterStatus i{height:4px;border-radius:3px;background:var(--damage);transition:width .14s}
+.fighterStatus.eliminated{filter:grayscale(1);opacity:.7}
+@media(max-width:560px){
+ #hud.four .squad{flex-direction:column}
+ #hud.four{--card:min(36vw,122px)}
+ #hud.four~#readout:not(.placed){margin-top:55px}
+ #hud.four~#callout{top:calc(max(8px,env(safe-area-inset-top)) + 132px)}
+ #hud button{padding:0 8px}
+}

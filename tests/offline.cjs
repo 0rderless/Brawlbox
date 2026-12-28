@@ -28,8 +28,8 @@ vm.runInNewContext(fs.readFileSync('sw.js','utf8'),{self,URL,caches,fetch:async 
  const html=fs.readFileSync('index.html','utf8');
  const scripts=Array.from(html.matchAll(/<script src="([^"]+)"/g),m=>m[1]);
  assert.equal(scripts.length,12);
- for(const asset of [...scripts,'style.css?v=6.1-aim','art/puncher.webp?v=6.1','art/ontro.webp?v=6.1','art/zuri.webp?v=6.1']){
-   assert(asset.endsWith(asset.startsWith('art/')?'?v=6.1':'?v=6.1-aim'));
+ for(const asset of [...scripts,'style.css?v=6.1-infinite','art/puncher.webp?v=6.1','art/ontro.webp?v=6.1','art/zuri.webp?v=6.1']){
+   assert(asset.endsWith(asset.startsWith('art/')?'?v=6.1':'?v=6.1-infinite'));
    const url=new URL(asset,scope);
    let result;
    handlers.fetch({request:{method:'GET',url:url.href},respondWith:value=>result=value});

@@ -49,7 +49,8 @@ const moveHints=[
 ];
 
 // Team matches stretch the walkable floor and ledges, keeping jump heights unchanged.
-function teamArena(){return mode==='team'||mode==='coop'}
+function infiniteMatch(){return mode==='infinite'||mode==='infiniteTeam'}
+function teamArena(){return mode==='team'||mode==='infiniteTeam'||mode==='coop'}
 function arenaEdge(){return teamArena()?540:360}
 function arenaPads(index){
  const edge=arenaEdge(),scale=edge/360;

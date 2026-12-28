@@ -1,5 +1,5 @@
 'use strict';
-const formats={duel:'Bot duel',arcade:'Arcade',survival:'Survival',cup:'Tournament',team:'2v2',ffa:'Free-for-all',online:'Online rooms',ranked:'Ranked',quick:'Online 1v1',coop:'Co-op',friends:'Friends'};
+const formats={duel:'Bot duel',arcade:'Arcade',survival:'Survival',cup:'Tournament',team:'2v2',infinite:'Infinite 1v1',infiniteTeam:'Infinite 2v2',ffa:'Free-for-all',online:'Online rooms',ranked:'Ranked',quick:'Online 1v1',coop:'Co-op',friends:'Friends'};
 let selectedMode='duel',series=null,intro=0,ending=0,champion=null,won=false,localSlot=0,connected=false;
 let profileName='Guest',account='',profile;
 function loadProfile(){
@@ -51,16 +51,17 @@ function campaign(m,continuing){
    }
  }
  units=[p,b];pan=0;localSlot=0;
- if(m==='team'||m==='ffa'){
+ const teamed=m==='team'||m==='infiniteTeam';
+ if(teamed||m==='ffa'){
    const rest=shuffled(choice).filter(i=>i!==b.i);
-   const outer=m==='team'?355:220,inner=m==='team'?130:68;p.x=-outer;b.x=outer;
+   const outer=teamed?355:220,inner=teamed?130:68;p.x=-outer;b.x=outer;
    units.push(spawn(rest[0],-inner),spawn(rest[1],inner))
  }
- units.forEach((u,i)=>{u.slot=i;u.team=m==='team'?i%2:i});
+ units.forEach((u,i)=>{u.slot=i;u.team=teamed?i%2:i});
  p.skin=profile.skins[choice];p.trim=profile.trims[choice];
  intro=m==='train'?0:1.05;ending=0;champion=null;
  $('resultArt').hidden=true;
- $('extraStats').hidden=units.length<3
+
 }
 function finishFight(winner,success){
  won=success;champion=winner;ending=.86;
@@ -110,7 +111,7 @@ function chooseFormat(play=false){
  $('home').hidden=true;$('desk').hidden=false;
  $('deskTitle').textContent='Choose mode';
  $('deskBody').replaceChildren();
- const desc=['Three stocks against a bot','Five rising difficulties','Keep your lives across waves','Eight fighters • single elimination','You and a bot against two rivals','Four fighters • last one standing','Host or join by code','Win fights to climb the ranks','Match with the next player','Two friends vs two Legend bots','Requests and invitations'];
+ const desc=['Three stocks against a bot','Five rising difficulties','Keep your lives across waves','Eight fighters • single elimination','You and a bot against two rivals','Unlimited respawns against a bot','Unlimited respawns with a bot ally','Four fighters • last one standing','Host or join by code','Win fights to climb the ranks','Match with the next player','Two friends vs two Legend bots','Requests and invitations'];
  Object.keys(formats).forEach((m,i)=>{
    const btn=document.createElement('button');btn.textContent=formats[m];
    const small=document.createElement('span');small.textContent=desc[i];btn.append(small);

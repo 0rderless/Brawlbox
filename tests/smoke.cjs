@@ -267,4 +267,26 @@ for(const id of [2,7]){
  choice=id;start('train');request('special');run(32);
  assert(p.move.signature);drawUnit(p);p.face*=-1;drawUnit(p)
 }
+
+for(const kind of ['infinite','infiniteTeam']){
+ start(kind);const perTeam=kind==='infinite'?1:2;
+ assert.equal(units.length,perTeam*2);assert.equal(arenaEdge(),perTeam===2?540:360);
+ for(let n=0;n<10;n++){
+   for(const f of units){
+     const attacker=opponents(f)[0];f.lastHitter=attacker.slot;f.hitTime=clock;
+     knockout(f);assert(!f.out&&!over&&f.returnTime>0&&f.percent===0)
+   }
+ }
+ matchHud();assert.equal($('left').entries.length,perTeam);assert.equal($('right').entries.length,perTeam);
+ assert(p.kos===10*perTeam);assert($('left').entries[0].label.textContent.includes('∞'));
+ goHome()
+}
+start('team');units.forEach((u,j)=>u.percent=j*50);matchHud();
+assert.equal($('left').entries[1].value.textContent,'100%');
+assert.equal($('right').entries[1].value.textContent,'150%');
+mode='coop';units.forEach((u,i)=>u.team=Number(i>1));p=units[1];matchHud();
+assert.equal($('left').entries[0].value.textContent,'50%');
+assert.equal($('right').entries[0].value.textContent,'100%');
+assert.equal($('right').entries[1].value.textContent,'150%');
+console.log('Infinite respawns, KO totals and four-player team and co-op portraits passed');
 `,{window:windowMock,performance,events,Image:class {naturalWidth=1619;width=1672;height=941},fake,document,assert,console,innerWidth:844,innerHeight:390,devicePixelRatio:2,requestAnimationFrame(){},onresize:null,onpointerup:null,onpointerdown:null,onpointermove:null,onpointercancel:null,onkeydown:null,onkeyup:null,onblur:null})

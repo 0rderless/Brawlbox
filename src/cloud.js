@@ -291,7 +291,7 @@ function beginCloud(room,data,slot){
  }
  units.forEach((u,i)=>{u.slot=i;u.team=coop?Number(i>1):i});
  p=units[slot];b=units[1-slot];p.skin=profile.skins[p.i];p.trim=profile.trims[p.i];
- $('extraStats').hidden=!coop;
+
  $('right').style.setProperty('--tone',roster[b.i][1]);
  units[0].handle=host.name;units[1].handle=guest.name;
  const remote=units[1];remote.remote=true;remote.inputX=remote.inputY=0;remote.auto=true;

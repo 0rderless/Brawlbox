@@ -549,7 +549,7 @@ function knockout(f){
  fx.push(marker);
  shake=10;freeze=.085;tone(69,.32);
  announce(roster[f.i][0]+'  •  KO',.75);
- if(mode!=='train'&&--f.lives<=0){
+ if(mode!=='train'&&!infiniteMatch()&&--f.lives<=0){
    f.out=true;f.move=null;
    const remaining=units.filter(u=>!u.out);
    if(new Set(remaining.map(u=>u.team)).size<=1){
