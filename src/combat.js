@@ -37,7 +37,35 @@ function opponents(f){
  return units.filter(other=>other!==f&&other.team!==f.team&&!other.out)
 }
 function closest(f){
- return opponents(f).sort((x,y)=>Math.hypot(x.x-f.x,x.y-f.y)-Math.hypot(y.x-f.x,y.y-f.y))[0]
+ return opponents(f).sort((x,y)=>Number(!!x.returnTime)-Number(!!y.returnTime)||Math.hypot(x.x-f.x,x.y-f.y)-Math.hypot(y.x-f.x,y.y-f.y))[0]
+}
+// Assign pairs once per simulation tick, before either bot starts moving.
+function markRivals(){
+ const marks=new Map();
+ for(const side of [0,1]){
+   const allies=units.filter(u=>!u.out&&u.team===side);
+   if(allies.length!==2)continue;
+   const [a,b]=allies,foes=opponents(a).filter(u=>!u.returnTime);
+   if(foes.length!==2)continue;
+   const dist=(u,v)=>Math.hypot(u.x-v.x,u.y-v.y);
+   // A lone human's teammate covers the rival farther from the player.
+   const cost=(u,v)=>dist(u,v)*(isBot(u)?1:2)-(u.markSlot===v.slot?80:0);
+   const [x,y]=foes;
+   if(cost(a,x)+cost(b,y)>cost(a,y)+cost(b,x))foes.reverse();
+   allies.forEach((u,i)=>{
+     if(!isBot(u))return;
+     let target=foes[i],other=foes[1-i];
+     u.markSlot=target.slot;
+     // A short opportunity to help a teammate, then resume the assignment.
+     if(clock>=(u.helpAgain||0)&&dist(u,other)<115&&dist(u,target)>165&&
+        !other.inv&&(other.stun>.08||other.percent>=90||allies[1-i].stun>.1)){
+       u.helpUntil=clock+.65;u.helpAgain=clock+5;u.helpSlot=other.slot
+     }
+     if(clock<u.helpUntil&&other.slot===u.helpSlot&&dist(u,other)<165)target=other;
+     marks.set(u,target)
+   })
+ }
+ return marks
 }
 function cpu(f,t){
  const skill=tactics[difficulty],dx=t.x-f.x,dy=t.y-f.y;
@@ -69,7 +97,7 @@ function cpu(f,t){
  }
  return dir
 }
-function action(f,t,k,smart,vertical){
+function action(f,t,k,smart,vertical,aim=null){
  if(f.returnTime||f.stun>0||f.move)return false;
  if(f.dash>0){
    if(k!=='jump'||!f.ground||f.dash>.13)return false;
@@ -124,7 +152,8 @@ function action(f,t,k,smart,vertical){
      strong:true,wind:isBot(f)?.22:.085,t:0,end:up?.37:.43};
    tone(up?590:210);
  }else{
- f.approach=0;let heavy=k==='heavy',special=k==='special',dive=special&&!f.ground&&vertical>.62,recover=special&&!f.ground&&!dive;
+ const aimed=k==='special'&&Number.isFinite(aim)&&!f.toss;
+ f.approach=0;let heavy=k==='heavy',special=k==='special',dive=special&&!aimed&&!f.ground&&vertical>.62,recover=special&&!aimed&&!f.ground&&!dive;
  if(dive)f.vy=860;
  if(recover&&!f.air)return false;
  if(special&&f.specialCD>0&&!recover&&!dive)return false;
@@ -158,8 +187,14 @@ function action(f,t,k,smart,vertical){
  f.move={charged,punish,gun:f.i===5&&!dive&&!recover,chain,signature,dive,angle,reach:reach+(heavy?25:0),power:Math.round(power*(heavy?2:special?1.55:chain===3?1.35:1)),end:Math.max(duration,wind+.12)+(heavy?.21:special?.18:0),wind,t:0,strong:punish||heavy||special||chain===3,special};
  if(f.i===7&&!special)f.move.pair=true;
  f.move.orb=f.i===10&&!special;
+ if(f.move.orb)f.move.followAt=wind+.12;
  if(signature){
    const m=f.move;
+   if(aimed){
+     const horizontal=Math.cos(aim);
+     if(Math.abs(horizontal)>.001)f.face=Math.sign(horizontal);
+     m.aimed=true;m.angle=Math.atan2(Math.sin(aim),Math.abs(horizontal));
+   }
    m.end=m.wind+[.42,.61,.63,.43,.54,.51,.65,.62,.47,.67,.52][f.i];
    m.base=m.power;m.pulse=-1;m.gun=false;
    f.specialCD=1.6+charged*.34
@@ -219,6 +254,7 @@ function strike(f,t,m){
      if(f.i===7){t.vx=0;t.vy=0}
      if(f.i===1)t.vx=clamp((f.x-t.x)*4,-390,390);
      if(f.i===4){t.frozen=m.interval;t.vx=0;t.vy=0}
+     if(m.aimed){t.vx=0;t.vy=0}
      t.waiting=false
    }else{
      const angles=[.55,1.4,.32,1.23,.87,.34,.57,.68,1.04,1.46,.56];
@@ -230,6 +266,12 @@ function strike(f,t,m){
      if(f.i===10){
        const launch=(490+Math.max(0,t.percent-45)*3.9)*(1+m.charged*.24);
        t.vx=f.face*launch;t.vy=-launch*.62;t.stun=.36
+     }
+     if(m.aimed){
+       const speed=Math.hypot(t.vx,t.vy);
+       t.vx=f.face*Math.cos(m.angle)*speed;
+       t.vy=Math.sin(m.angle)*speed;
+       if(m.angle>1.1&&t.ground)t.vy=-speed*.68
      }
    }
  }
@@ -304,11 +346,11 @@ function signatureTick(f,m){
  m.pulse=n;
  m.finalPulse=n===count-1;
  if(f.i===7){delete m.contactX;delete m.contactY}
- if(f.i===0&&n===1){
+ if(!m.aimed&&f.i===0&&n===1){
    const end=f.x;
    f.x=m.start;m.start=end
  }
- if(f.i===0&&n===0){
+ if(!m.aimed&&f.i===0&&n===0){
    m.start=f.x;
    const far=closest(f);
    if(far&&Math.abs(far.x-f.x)<=m.reach+15)f.x=clamp(far.x+f.face*33,11-arenaEdge(),arenaEdge()-11);
@@ -330,7 +372,13 @@ function signatureTick(f,m){
      Math.abs(x)<m.reach&&y>-172&&y<68,
      x>=-12&&x*Math.cos(m.angle)+y*Math.sin(m.angle)<=m.reach&&Math.abs(y*Math.cos(m.angle)-x*Math.sin(m.angle))<33+12*m.charged
    ][f.i];
-   if(!inside)continue;
+   if(m.aimed){
+     const along=x*Math.cos(m.angle)+y*Math.sin(m.angle);
+     const across=y*Math.cos(m.angle)-x*Math.sin(m.angle);
+     const width=[57,76,38+Math.max(0,along)*.17,70,60,42,74,49,64,78,33+12*m.charged][f.i];
+     const bend=f.i===5?bankOffset(n,along/m.reach):0;
+     if(along< -12||along>m.reach||Math.abs(across-bend)>width)continue
+   }else if(!inside)continue;
    if(f.i===7&&(m.contactX==null||x<m.contactX)){m.contactX=x;m.contactY=y}
    const part={...m,hit:false,power:Math.max(1,Math.round(m.base*(n+1)/count)-Math.round(m.base*n/count))};
    strike(f,t,part);
@@ -394,7 +442,7 @@ function update(f,t,dt){
  if(f.dash>0&&f.neutral&&f.stun<=0&&['special','light','heavy'].includes(f.queue?.k)){
    const wasGrounded=f.ground;
    f.ground=true;f.dash=0;f.inv=0;
-   if(action(f,t,f.queue.k,smart,vertical)){
+   if(action(f,t,f.queue.k,smart,vertical,f.queue.aim)){
      f.hover=f.move.wind+.11;f.queue=null;
    }
    f.ground=wasGrounded;
@@ -416,7 +464,7 @@ function update(f,t,dt){
  if(dir)f.face=Math.sign(dir);else if(smart&&Math.abs(t.x-f.x)<240)f.face=Math.sign(t.x-f.x)||f.face;
  if(f.queue){
    f.storedCharge=f.queue.charge||0;
-   if(clock>f.queue.until||action(f,t,f.queue.k,smart,vertical))f.queue=null;
+   if(clock>f.queue.until||action(f,t,f.queue.k,smart,vertical,f.queue.aim))f.queue=null;
    f.storedCharge=0
  }
  }
@@ -431,7 +479,12 @@ function update(f,t,dt){
  if(m.ultimate){
    ultimateTick(f,m)
  }else if(m.orb){
-   if(!m.fired&&m.t>=m.wind)castFlame(f,m)
+   if(!m.fired&&m.t>=m.wind)castFlame(f,m);
+   if(!m.followed&&m.t>=m.followAt){
+     m.followed=true;
+     const aim=smart&&(t.x-f.x)*f.face>0?clamp(Math.atan2(t.y-f.y,Math.abs(t.x-f.x)),m.angle-.22,m.angle+.22):m.angle;
+     castFlame(f,{...m,angle:aim,power:Math.round(m.power*.5),strong:false})
+   }
  }else if(m.signature){
    if(m.t>=m.wind)signatureTick(f,m)
  }else if(m.gun&&m.t>=m.wind&&!m.fired){
@@ -514,9 +567,10 @@ function knockout(f){
 function step(dt){
  if(freeze>0){freeze-=dt;return}
  clock+=dt;
+ const marks=teamArena()?markRivals():null;
  for(const f of units){
    if(f.out||over)continue;
-   const target=closest(f);
+   const target=marks?.get(f)||closest(f);
    if(target)update(f,target,dt)
  }
  const live=units.filter(f=>!f.out&&!(f.returnTime>.66));

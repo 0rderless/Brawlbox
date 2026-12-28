@@ -325,7 +325,7 @@ function beginCloud(room,data,slot){
        const d=JSON.parse(raw);heard=Date.now();
        remote.inputX=clamp(+d.x||0,-1,1);remote.inputY=clamp(+d.y||0,-1,1);remote.auto=!!d.assist;
        if(d.seq>lastId&&['jump','heavy','light','launch','spike','special','ultimate','throw','dodge'].includes(d.k)){
-         lastId=d.seq;remote.queue={k:d.k,charge:clamp(+d.charge||0,0,1),until:clock+.2}
+         lastId=d.seq;remote.queue={k:d.k,aim:Number.isFinite(d.aim)?d.aim:null,charge:clamp(+d.charge||0,0,1),until:clock+.2}
        }
      }catch{fail(Error('Invalid input'))}
    });
@@ -353,8 +353,8 @@ function beginCloud(room,data,slot){
      const y=keys.has('KeyS')||keys.has('ArrowDown')?1:keys.has('KeyW')||keys.has('ArrowUp')?-1:ay;
      const key=x+','+y+assist;
      if(key===prev&&!commands.length&&Date.now()-last<900)return;
-     const [k,charge]=commands.shift()||[];last=Date.now();prev=key;
-     send(input,{x,y,assist,k,charge,seq:++seq})
+     const [k,charge,aim]=commands.shift()||[];last=Date.now();prev=key;
+     send(input,{x,y,assist,k,charge,aim,seq:++seq})
    },33)
  }
  later(()=>{if(Date.now()-heard>12000)fail(Error('Connection lost. Return to the lobby.'))},1000)

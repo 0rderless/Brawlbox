@@ -14,7 +14,7 @@ units=ids.map((id,slot)=>Object.assign(spawn(id,slot?114:-114),{slot,team:slot,r
 ({
  input(i,x,y,assist,commands){
    const u=units[i];u.inputX=x;u.inputY=y;u.auto=assist;
-   for(const [k,charge] of commands)u.queue={k,charge,until:clock+.19}
+   for(const [k,charge,aim] of commands)u.queue={k,charge,aim,until:clock+.19}
  },
  tick(){if(!over)step(1/120);return winner},
  state(){return {units,clock,camera,pan,shake,fx:fx.slice(-22),notice:clock<until?notice:''}}

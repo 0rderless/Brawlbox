@@ -11,10 +11,22 @@ try{
  muted=localStorage.brawlMuted==='true';
  record=Number(localStorage.brawlBest)||0;
 }catch{}
+// Start playback inside a user gesture for mobile Safari.
+const music=typeof Audio==='function'?new Audio('art/brawlbox.m4a'):null;
+function syncMusic(){
+ if(!music)return;
+ if(muted||document.hidden)music.pause();
+ else if(music.paused)music.play().catch(()=>{})
+}
+if(music){
+ music.loop=true;
+ for(const event of ['click','keydown','touchend'])window.addEventListener(event,syncMusic,true);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)music.pause()})
+}
 function audioLabel(){ $('sound').textContent=muted?'Sound OFF':'Sound ON' }
 audioLabel();
 $('sound').onclick=()=>{
- muted=!muted;
+ muted=!muted;syncMusic();
  audioLabel();
  try{localStorage.brawlMuted=muted}catch{}
  tone(520);
@@ -62,7 +74,7 @@ function start(m,continuing=false){
 function panel(label){
  if(connected&&!over){if(confirm('Leave this match and forfeit?'))goHome();return}
  paused=true;clear();$('panel').hidden=false;$('title').textContent=label;
- $('help').innerHTML=over?'Three stocks • '+maps[map].name:'<b>'+roster[choice][3]+'</b> · '+moveHints[choice][0]+'<br><b>'+ultimates[choice][0]+'</b> · '+moveHints[choice][1]+'<br><br>Use the stick to move. Jump from the ground, then jump twice in the air. Push down to fast-fall. Tap Attack for combos or hold for a heavy hit. Swipe Attack ↑ to launch, ↓ to spike or sideways to throw (Ontro fires a burst). Jump after a launcher to chase. Air Special recovers, or dive with Down + Special.<br><br>Dodge just before impact to parry. Hold Special to charge. Tap it at full power for an ultimate. Dodge after a hit to chase.<br><br>WASD / arrows · Space jump · J attack · U launch · O spike · K special · L dodge · I throw · Esc pause';
+ $('help').innerHTML=over?'Three stocks • '+maps[map].name:'<b>'+roster[choice][3]+'</b> · '+moveHints[choice][0]+'<br><b>'+ultimates[choice][0]+'</b> · '+moveHints[choice][1]+'<br><br>Use the stick to move. Jump from the ground, then jump twice in the air. Push down to fast-fall. Tap Attack for combos or hold for a heavy hit. Swipe Attack ↑ to launch, ↓ to spike or sideways to throw (Ontro fires a burst). Jump after a launcher to chase. Air Special recovers, or dive with Down + Special.<br><br>Dodge just before impact to parry. Hold Special to charge. Swipe Special in any direction to aim. Tap it at full power for an ultimate. Dodge after a hit to chase.<br><br>WASD / arrows · Space jump · J attack · U launch · O spike · K special · L dodge · I throw · Esc pause';
  $('resume').textContent=over?'Rematch':mode?'Resume':'Got it'
 }
 $('train').onclick=()=>showPicker(true,'train');$('duel').onclick=()=>['online','ranked','quick','coop','friends'].includes(selectedMode)?lobby(selectedMode):showPicker(true,selectedMode);$('reset').onclick=()=>start('train');
@@ -78,13 +90,25 @@ $('resume').onclick=()=>{
  }
  paused=false;$('panel').hidden=true;if(!mode&&typeof hub==='function')hub()
 };
-function request(k,charge=0){if(!mode||paused||over)return;
- if(connected&&!window.bbHosting&&k!=='attack'){sendAction(k,charge);return}
+function request(k,charge=0,aim=null){if(!mode||paused||over)return;
+ if(connected&&!window.bbHosting&&k!=='attack'){sendAction(k,charge,aim);return}
  if(k==='attack'){p.hold={t:0};return}
- p.queue={k,charge,until:clock+(assist?.24:.13)}
+ p.queue={k,charge,aim,until:clock+(assist?.24:.13)}
 }
-function press(k){
+function aimSpecial(e){
+ const charge=p?.charge;
+ if(!charge?.from)return;
+ const dx=e.clientX-charge.from[0],dy=e.clientY-charge.from[1];
+ if(Math.hypot(dx,dy)<14){charge.aim=null;return}
+ const a=Math.atan2(dy,dx),axis=Math.round(a/(Math.PI/2))*Math.PI/2;
+ charge.aim=Math.abs(a-axis)<.2?axis:a
+}
+function press(k,e){
  if(k!=='special')return request(k);
+ if(e){
+   p.charge={t:0,since:performance.now(),from:[e.clientX,e.clientY],air:!p.ground||!!p.dash};
+   return
+ }
  if(p.energy>=100)return request('ultimate');
  if(!p.ground||p.dash)return request('special');
  p.charge={t:0,since:performance.now()}
@@ -92,7 +116,9 @@ function press(k){
 function release(k){
  if(k==='special'&&p?.charge){
    const charge=Math.min(1,Math.max(0,(performance.now()-p.charge.since-140)/660));
-   p.charge=null;request('special',charge);return
+   const {aim,air}=p.charge;p.charge=null;
+   if(aim==null&&p.energy>=100)return request('ultimate');
+   request('special',air?0:charge,aim);return
  }
  if(k==='attack'&&p?.hold){let t=p.hold.t;p.hold=null;request(t>=.32?'heavy':'light')}}
 function drag(e){
@@ -106,7 +132,7 @@ onpointerdown=e=>{
  if(!mode||paused||over)return;
  let k=e.target.id;
  if(['attack','special','jump','dodge'].includes(k)){
- pointers.set(e.pointerId,k);e.target.classList.add('held');press(k);if(k==='attack'&&p.hold)p.hold.from=[e.clientX,e.clientY]
+ pointers.set(e.pointerId,k);e.target.classList.add('held');press(k,e);if(k==='attack'&&p.hold)p.hold.from=[e.clientX,e.clientY]
  }else if(e.target===game&&!stick){
    const home=stickHome();
    const near=Math.hypot(e.clientX-home.x,e.clientY-home.y)<home.r*1.4;
@@ -125,6 +151,7 @@ function gesture(e){
  return Math.abs(dx)>=32&&!p.toss?'throw':'';
 }
 onpointermove=e=>{
+ if(pointers.get(e.pointerId)==='special')aimSpecial(e);
  if(stick?.id===e.pointerId)drag(e);
  if(pointers.get(e.pointerId)==='attack'&&p.hold){
    p.hold.swipe=gesture(e);
@@ -137,7 +164,7 @@ onpointerup=onpointercancel=e=>{
  if(!k)return;
  pointers.delete(e.pointerId);
  $(k).classList.remove('held');
- if(k==='special'){if(e.type==='pointercancel')p.charge=null;else release(k);return}
+ if(k==='special'){if(e.type==='pointercancel')p.charge=null;else {aimSpecial(e);release(k)}return}
  if(k!=='attack')return;
  $('attack').textContent='Attack';
  if(e.type==='pointercancel'){p.hold=null;return}

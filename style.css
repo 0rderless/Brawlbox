@@ -251,3 +251,7 @@ button:not(.gold){background-color:#0b2247}
 @media(orientation:portrait){#hub #missions small{display:none}#hub #settings{padding:0 7px}}
 canvas#game,section,#panel{width:var(--screen-width,100%);height:var(--screen-height,100dvh)}
 @media(min-width:768px){#touch{bottom:auto;top:calc(var(--screen-height,100dvh) - 2.7 * var(--u) - max(12px,env(safe-area-inset-bottom)))}}
+#touch #special{font-size:calc(var(--u)*.152)}
+#special::before,#special::after{content:"";position:absolute;inset:2%;pointer-events:none;background:linear-gradient(white,white);clip-path:polygon(50% 0,61% 14%,39% 14%,50% 0,50% 100%,39% 86%,61% 86%,50% 100%)}
+#special::after{transform:rotate(90deg)}
+#touch #special.aiming{font-size:calc(var(--u)*.48);color:#ffed8a;border-color:#ffe475}

@@ -210,7 +210,7 @@ function fighter(f){
  const run=Math.abs(vx)>92,phase=(clock*4)%1;
  const breathing=(m?.signature&&i===2||m?.ultimate&&i===2)&&m.t>=m.wind;
  const volley=(m?.signature||m?.ultimate)&&i===5&&m.t>=m.wind;
- const active=m?.pair&&m.t>=m.wind||breathing||volley||m&&m.t>=m.wind&&m.t<m.wind+.15;
+ const active=m?.orb&&m.followed&&m.t<m.followAt+.13||m?.pair&&m.t>=m.wind||breathing||volley||m&&m.t>=m.wind&&m.t<m.wind+.15;
  const row=breathing?2:f.entrance>.64?6:f.entrance>.35?8:f.victory?6:f.stun?5:active?2:f.charge||m&&m.t<m.wind?8:f.landing>0?7:!f.ground?3:f.dash?1:run?(phase<.5?1:4):0;
  const bob=run&&f.ground&&!m?-.65*(1-Math.cos(phase*tau)):0;
  const size=fighterHeight[i];
@@ -225,7 +225,7 @@ function fighter(f){
  if(f.hold||m&&!active&&m.t<m.wind)c.rotate(-.12);
  if(m&&!m.pair&&!spin&&!f.stun&&!breathing&&!(i===7&&m.signature)){
    const u=m.t-m.wind;
-   const pulse=volley&&m.pulse>=0?u-(m.ultimate?ultimateBeats[5][m.pulse]:m.pulse*m.interval):u;
+   const pulse=m.orb&&m.followed?m.t-m.followAt:volley&&m.pulse>=0?u-(m.ultimate?ultimateBeats[5][m.pulse]:m.pulse*m.interval):u;
    const kick=pulse<0?0:Math.sin(Math.PI*clamp(pulse/.135,0,1))**.65;
    if(m.gun||m.orb||volley){
      c.translate(-kick*(m.orb?4:7),0);c.rotate(-kick*.095)
@@ -433,7 +433,7 @@ function metalMan(row,x,y,h,m,trim){
    const dx=m.contactX??(m.reach||95)*Math.cos(m.angle||0);
    const dy=m.contactY??(m.reach||95)*Math.sin(m.angle||0);
    const guard=near?-14:32;
-   const tx=m.ultimate?(n?54:85):Math.max(40,dx-7);
+   const tx=m.ultimate?(n?54:85):m.aimed?Math.max(0,dx-7):Math.max(40,dx-7);
    const ty=m.ultimate?(n?-105:-47):dy-(finish?76:m.pair?(near?33:64):near?41:49);
    const gx=guard+(tx-guard)*power,gy=-39+(ty+39)*power;
    if(striking&&power>.55)for(const d of [-10,10])line(trim||'#86faff',1.4,ax,ay+d,gx,gy+d);

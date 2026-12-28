@@ -18,7 +18,7 @@ function disconnect(){
  if(roomCode)rpc('leave').catch(()=>{});
  roomCode=''
 }
-function sendAction(k,z){commands.push([k,z])}
+function sendAction(k,z,aim){commands.push([k,z,aim])}
 function lobby(kind){
  const signed=!!account;
  $('home').hidden=$('panel').hidden=true;$('desk').hidden=false;desk.replaceChildren();

@@ -35,7 +35,7 @@ function drawUnit(f){
  }
  if(f.ground)oval('#28143388',f.x,f.y,26,5);
  if(m?.signature){
-   if(![2,7,10].includes(f.i))specialArt(f,m)
+   if(![2,7].includes(f.i))specialArt(f,m)
  }else if(m?.ultimate){
    ultimateArt(f,m)
  }else if(m?.gun&&m.fired&&m.t<m.wind+.12){
@@ -126,7 +126,9 @@ function render(t){
  ui($('left'),p);ui($('right'),b);
  if(units.length>2)$('extraStats').textContent=units.slice(2).map(u=>'P'+(u.slot+1)+' '+roster[u.i][0]+' '+(u.out?'OUT':u.percent+'% ×'+u.lives)).join('    ');
  const energy=Math.floor(p.energy);
- const skill=energy>=100?'ULT':p.charge?'Charge':'Special';
+ const aim=p.charge?.aim;
+ $('special').classList.toggle('aiming',aim!=null);
+ const skill=aim!=null?['→','↘','↓','↙','←','↖','↑','↗'][(Math.round(aim*4/Math.PI)+8)%8]:energy>=100?'ULT':p.charge?'Charge':'Special';
  if($('special').textContent!==skill)$('special').textContent=skill;
  $('special').style.setProperty('--energy',energy+'%');
  let label=(clock-p.hitAt<.87?hits+' HIT   +'+damage+'%   •   ':'')+(b.dummy?'Best '+record+'   •   ':'')+(p.toss?'Unarmed':assist?'Assist ON':'Manual');
@@ -166,7 +168,15 @@ function specialArt(f,m){
  const arc=(x,y,r,a,b,w,color)=>{
    c.beginPath();c.arc(x,y,r,a,b);c.lineWidth=w;c.strokeStyle=color;c.stroke()
  };
+ if(m.aimed&&![5,10].includes(f.i)){
+   c.rotate(m.angle);
+   if([1,3,4,6,9].includes(f.i)){c.translate(r*.48,0);c.scale(.58,.78)}
+ }
  if(f.i===0){
+   if(m.aimed){
+     for(let j=-2;j<=2;j++)line(j?'#ff5727':'#ffe78b',9,10,j*7,r*.65,j*18,r,0);
+     c.restore();return
+   }
    if(m.start==null){c.restore();return}
    const x=(m.start-f.x)*f.face;
    for(let j=0;j<8;j++){

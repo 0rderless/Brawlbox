@@ -11,6 +11,26 @@ $('cards').children[5].onclick();
 assert.equal(choice,5);assert($('gear').textContent.includes('Dual pistols'));
 function run(n){for(let i=0;i<n&&!paused;i++)step(1/120);render(1)}
 for(choice=0;choice<roster.length;choice++){
+ for(let j=0;j<8;j++){
+   start('train');const a=j*Math.PI/4,dx=Math.cos(a),dy=Math.sin(a);
+   p.x=0;p.y=-110;b.x=dx*100;b.y=p.y+dy*100;
+   const e={pointerId:140,clientX:600,clientY:200,target:{id:'special',classList:fake}};
+   onpointerdown(e);e.clientX+=dx*45;e.clientY+=dy*45;onpointermove(e);onpointerup(e);
+   assert.equal(p.queue.k,'special');assert(Number.isFinite(p.queue.aim));
+   update(p,b,.001);const move=p.move;
+   assert(move.aimed&&Math.abs(p.face*Math.cos(move.angle)-dx)<.001&&Math.abs(Math.sin(move.angle)-dy)<.001);
+   move.t=move.wind+.001;signatureTick(p,move);assert(b.percent>0,'aim '+choice+' '+j);drawUnit(p)
+ }
+}
+choice=0;start('team');
+const bots=units.filter(u=>u.team===1);
+let targets=markRivals();assert.notEqual(targets.get(bots[0]),targets.get(bots[1]));
+units[2].out=true;assert(bots.every(u=>closest(u)===p));
+start('team');mode='coop';units.forEach((u,i)=>{u.team=Number(i>1);u.remote=i===1});
+targets=markRivals();assert.notEqual(targets.get(units[2]),targets.get(units[3]));
+console.log('Eight swipe directions per fighter and split bot targets passed');
+choice=0;
+for(choice=0;choice<roster.length;choice++){
  start('train');p.x=60;request('attack');release('attack');
  if(choice===7){
    run(12);assert(p.move.pair&&p.move.hit&&b.percent===11);
@@ -237,7 +257,8 @@ for(const facing of [-1,1]){
  request('light');run(20);
  assert.equal(b.percent,0);assert.equal(p.flames.length,1);
  assert.equal(Math.sign(p.flames[0].vx),facing);
- run(35);assert.equal(b.percent,11);assert.equal(p.flames.length,0);
+ run(11);assert.equal(p.flames.length,2);assert(p.flames[1].power===6);
+ run(55);assert.equal(b.percent,17);assert.equal(p.flames.length,0);
  start('train');p.face=facing;p.x=-105*facing;b.x=105*facing;
  request('light');run(20);b.inv=.7;run(55);
  assert.equal(b.percent,0);assert.equal(p.flames.length,0)
@@ -246,4 +267,4 @@ for(const id of [2,7]){
  choice=id;start('train');request('special');run(32);
  assert(p.move.signature);drawUnit(p);p.face*=-1;drawUnit(p)
 }
-`,{window:windowMock,events,Image:class {naturalWidth=1619;width=1672;height=941},fake,document,assert,console,innerWidth:844,innerHeight:390,devicePixelRatio:2,requestAnimationFrame(){},onresize:null,onpointerup:null,onpointerdown:null,onpointermove:null,onpointercancel:null,onkeydown:null,onkeyup:null,onblur:null})
+`,{window:windowMock,performance,events,Image:class {naturalWidth=1619;width=1672;height=941},fake,document,assert,console,innerWidth:844,innerHeight:390,devicePixelRatio:2,requestAnimationFrame(){},onresize:null,onpointerup:null,onpointerdown:null,onpointermove:null,onpointercancel:null,onkeydown:null,onkeyup:null,onblur:null})

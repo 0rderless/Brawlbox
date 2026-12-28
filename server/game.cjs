@@ -119,7 +119,7 @@ async function api(req,d){
  room.seen[slot]=Date.now();
  if(!room.game)return {waiting:true};
  if(!room.done&&Date.now()>=room.start){
-   const commands=Array.isArray(d.actions)?d.actions.filter(v=>Array.isArray(v)&&actions.has(v[0])).slice(-1).map(([k,z])=>[k,Math.max(0,clamp(z))]):[];
+   const commands=Array.isArray(d.actions)?d.actions.filter(v=>Array.isArray(v)&&actions.has(v[0])).slice(-1).map(([k,z,aim])=>[k,Math.max(0,clamp(z)),Number.isFinite(aim)?aim:null]):[];
    room.game.input(slot,clamp(d.x),clamp(d.y),!!d.assist,commands)
  }
  return {...room.game.state(),slot,names:room.names,arena:room.arena,countdown:Math.max(0,room.start-Date.now()),winner:room.winner,elo:room.done?user(name).elo:undefined}
