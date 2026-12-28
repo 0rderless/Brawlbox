@@ -13,8 +13,8 @@ function run(n){for(let i=0;i<n&&!paused;i++)step(1/120);render(1)}
 for(choice=0;choice<roster.length;choice++){
  start('train');p.x=60;request('attack');release('attack');
  if(choice===7){
-   run(12);assert(!p.move.rear&&p.move.hit&&b.percent===5);
-   run(16);assert(p.move.rear&&p.move.hit&&hits===2)
+   run(12);assert(p.move.pair&&p.move.hit&&b.percent===11);
+   run(16);assert(hits===1)
  }else run(22);
  assert(b.percent===roster[choice][5]);console.log(choice,b.percent);
  start('train');p.x=40;request('attack');run(48);release('attack');run(30);assert(b.percent===2*roster[choice][5])

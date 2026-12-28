@@ -415,12 +415,12 @@ function metalMan(row,x,y,h,m,trim){
  const running=row===1||row===4,attack=m&&m.t>=m.wind;
  const rush=attack&&m.signature,upper=attack&&m.ultimate;
  const n=m?.pulse??0;
- const rear=rush||upper?n%2===1:row===2&&m?.rear;
+ const rear=(rush||upper)&&n%2===1;
  const finish=rush&&m.finalPulse;
  const age=rush?m.t-m.wind-n*m.interval:upper?m.t-m.wind-(n?.24:0):0;
- const beat=m?.pair?m.t-m.wind-(m.rear?m.interval:0):0;
- const extension=m?.pair?clamp(Math.min(1+beat/.045,1-(beat-.016)/.09),0,1):0;
- const lean=m?.pair?extension*(rear?7:4):row===5?-10:running||rush||row===2?6:0;
+ const beat=m?.pair?m.t-m.wind:0;
+ const extension=m?.pair?clamp(Math.min(1+beat/.045,1-(beat-.04)/.13),0,1):0;
+ const lean=m?.pair?extension*6:row===5?-10:running||rush||row===2?6:0;
  for(const d of [-1,1]){
    const knee=running&&d===(row===1?1:-1)||row===3&&d===1;
    const fx=d*(running?26:19),fy=knee?-13:0;
@@ -438,15 +438,15 @@ function metalMan(row,x,y,h,m,trim){
    if(row===7)gy=-22;
    if(row===3&&front)gy=-80;
    if(row===8){gx-=9;gy=-48}
-   const punching=(rush||upper||row===2)&&front!==!!rear;
+   const punching=m?.pair||(rush||upper||row===2)&&front!==!!rear;
    if(m?.pair){
-     // The rear fist crosses the torso while the lead hand returns to guard.
+     // Separate the two gloves vertically so both silhouettes read at phone size.
      const guardX=front?27:-16,guardY=front?-44:-56;
-     const reach=front===!!m.rear?0:extension;
+     const reach=extension;
      const targetX=m.contactX??m.reach*Math.cos(m.angle);
      const targetY=m.contactY??m.reach*Math.sin(m.angle);
-     gx=guardX+(Math.max(19,targetX-lean-7)-guardX)*reach;
-     gy=guardY+(targetY-(front?39:57)-guardY)*reach;
+     gx=guardX+(Math.max(36,targetX-lean-7)-guardX)*reach;
+     gy=guardY+(targetY-(front?33:64)-guardY)*reach;
      if(reach>.75)line(ice,2,ax,ay-6,gx,gy-6)
    }else if(punching){
      const force=rush?clamp(1-(age-.018)/(finish?.102:m.interval-.018),0,1):upper?clamp(1-age/.25,0,1):m?clamp((.15-(m.t-m.wind))/.09,0,1):1;
