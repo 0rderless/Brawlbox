@@ -1,5 +1,5 @@
 'use strict';
-function select(i){choice=i;[...$('cards').children].forEach((el,j)=>el.classList.toggle('chosen',i===j));$('gear').textContent=roster[i][2]+'   •   '+roster[i][3];try{localStorage.fighter=i}catch{}}
+function select(i){choice=i;if(account&&typeof publishSummary==='function')publishSummary();[...$('cards').children].forEach((el,j)=>el.classList.toggle('chosen',i===j));$('gear').textContent=roster[i][2]+'   •   '+roster[i][3];try{localStorage.fighter=i}catch{}}
 select(choice);
 function sync(){document.querySelectorAll('.assist').forEach(el=>{el.innerText='Super Assist '+(assist?'ON':'OFF');el.setAttribute('aria-pressed',assist);el.onclick=()=>{assist=!assist;sync()}});try{localStorage.assist=assist}catch{}}
 sync()

@@ -2,9 +2,13 @@
 const formats={duel:'Bot duel',arcade:'Arcade',survival:'Survival',cup:'Tournament',team:'2v2',infinite:'Infinite 1v1',infiniteTeam:'Infinite 2v2',ffa:'Free-for-all',online:'Online rooms',ranked:'Ranked',quick:'Online 1v1',coop:'Co-op',friends:'Friends'};
 let selectedMode='duel',series=null,intro=0,ending=0,champion=null,won=false,localSlot=0,connected=false;
 let profileName='Guest',account='',profile;
+function playerCase(id,display){
+ return typeof display==='string'&&display.toLowerCase()===id.toLowerCase()?display:id==='terminator'?'Terminator':id
+}
+function visibleProfile(){return profileName.startsWith('@')?profileName:playerCase(profileName)}
 function loadProfile(){
  let saved;
- try{saved=JSON.parse(localStorage.getItem('bbStats:'+profileName))}catch{}
+ try{saved=JSON.parse(localStorage.getItem('bbStats:'+(account?profileName.toLowerCase():profileName)))}catch{}
  profile={coins:0,wins:0,played:0,kos:0,xp:{},history:[],owned:{},skins:{},trims:{},...saved};
  daily()
 }
@@ -13,7 +17,7 @@ function daily(){
  if(profile.day!==day)Object.assign(profile,{day,today:[0,0,0]})
 }
 function persist(){
- try{localStorage.setItem('bbStats:'+profileName,JSON.stringify(profile))}catch{}
+ try{localStorage.setItem('bbStats:'+(account?profileName.toLowerCase():profileName),JSON.stringify(profile))}catch{}
  if(account)syncProgress()
 }
 try{profileName=localStorage.bbPlayer||'Guest'}catch{}
@@ -131,7 +135,7 @@ function accountDesk(){
    const hint=document.createElement('span');hint.textContent=sub;btn.append(hint);
    if(fn)btn.onclick=fn;body.append(btn)
  }
- item(profileName+' • '+profile.coins+' coins',profile.wins+' wins / '+profile.played+' matches • '+profile.kos+' KOs');
+ item(visibleProfile()+' • '+profile.coins+' coins',profile.wins+' wins / '+profile.played+' matches • '+profile.kos+' KOs');
  item(account?division(elo)+' · '+elo+' Elo':'Create account / Sign in',account?'Manage account':'Username and password',()=>lobby('account'));
  item(roster[choice][0]+' • Mastery '+(1+Math.floor((profile.xp[choice]||0)/100)),(profile.xp[choice]||0)%100+' / 100 XP to next level');
  item('Daily • 40 coins each',['matches','KOs','wins'].map((s,i)=>Math.min(profile.today[i],[3,5,2][i])+'/'+[3,5,2][i]+' '+s).join(' · '));

@@ -32,14 +32,15 @@ async function service(op,fields={}){
  return data
 }
 async function openAccount(name,password,create){
+ const display=name.trim();name=display.toLowerCase();
  const key=await crypto.subtle.importKey('raw',utf8.encode(password),'PBKDF2',false,['deriveBits']);
  const proof=toHex(await crypto.subtle.deriveBits({
    name:'PBKDF2',hash:'SHA-256',iterations:600000,salt:utf8.encode('brawlbox/v1/player/'+name)
  },key,256));
  const data=await service(create?'create':'login',{name,proof});
- await useAccount(data,data.token)
+ await useAccount(data,data.token,display)
 }
-async function useAccount(data,token){
+async function useAccount(data,token,display){
  if(!validName(data.name)||!/^[0-9a-f]{64}$/.test(data.id))throw Error('Invalid account');
  const key=await crypto.subtle.importKey('raw',unhex(data.vault),'AES-GCM',false,['encrypt','decrypt']);
  // Use the server's latest authenticated copy to recover from missing or replaced Firebase data.
@@ -58,10 +59,14 @@ async function useAccount(data,token){
  localStorage.setItem(tokenKey,token);
  loadProfile();elo=1000;
  if(saved){profile={...profile,...saved.profile};elo=saved.elo;daily()}
- else await saveAccount();
+ const desired=playerCase(me,profile.display||(saved?undefined:display));
+ profileName='@'+desired;
+ if(!saved||profile.display!==desired){profile.display=desired;await saveAccount()}
+ else publishSummary();
  roster.forEach((_,i)=>portrait(i));refreshHub()
 }
 function saveAccount(){
+ publishSummary();
  const token=sessionToken,key=profileKey,id=account;
  const payload=utf8.encode(JSON.stringify({profile,elo}));
  saveChain=saveChain.then(async()=>{
@@ -154,7 +159,7 @@ function cloudLobby(kind){
      status.textContent='Connecting…';
      try{
        await loadFirebase();
-       await openAccount(id,pass.value,create);
+       await openAccount(name.value.trim(),pass.value,create);
        pass.value='';cloudLobby(kind)
      }catch(e){status.textContent=message(e)}
    }
@@ -165,7 +170,13 @@ function cloudLobby(kind){
    });return
  }
  if(kind==='account'){
-   noteCloud('@'+me+' · '+division(elo)+' · '+elo+' Elo');
+   noteCloud(profileName+' · '+division(elo)+' · '+elo+' Elo');
+   const casing=fieldCloud('Display capitalization');casing.value=profileName.slice(1);
+   optionCloud('Save capitalization',async()=>{
+     const display=casing.value.trim();
+     if(display.toLowerCase()!==me)throw Error('Keep the same username and change only its capitalization.');
+     profile.display=display;profileName='@'+display;await saveAccount();refreshHub();cloudLobby('account')
+   });
    optionCloud('Friends',()=>cloudLobby('friends'));
    optionCloud('Sign out',async()=>{
      await endSession();account=me='';profileName=localStorage.bbPlayer||'Guest';elo=1000;
@@ -179,41 +190,115 @@ function cloudLobby(kind){
    optionCloud('Host · '+maps[map].name,()=>hostCloud('online'))
  }else social(kind)
 }
+// Cosmetic summaries only. Never load another player's private save for a friend card.
+function friendSummary(){
+ return {display:playerCase(me,profile.display),rating:elo,fighter:choice,
+   mastery:1+Math.floor((profile.xp[choice]||0)/100)}
+}
+function publishSummary(){
+ if(cloudRoot&&me&&account)ref('inbox/'+me+'/-card').set(friendSummary()).catch(()=>{})
+}
 function social(kind){
  const input=fieldCloud('Friend username');
- optionCloud('Add friend',async()=>{
-   const id=input.value.trim().toLowerCase();
-   if(!validName(id)||id===me||!(await service('lookup',{token:sessionToken,name:id})).player)throw Error('Choose another registered player');
-   await ref('inbox/'+id+'/'+me).set(true);noteCloud('Request sent to @'+id)
+ const send=optionCloud('Add friend',async()=>{
+   const id=input.value.trim().replace(/^@/,'').toLowerCase();
+   if(!validName(id)||id===me)throw Error('Enter another player’s username');
+   if(links.get(id)?.mutual)throw Error('Already friends');
+   if(!(await service('lookup',{token:sessionToken,name:id})).player)throw Error('Player not found');
+   await ref('inbox/'+id+'/'+me).set(true);
+   input.value='';status.textContent='Request sent to @'+playerCase(id)
  });
- noteCloud(kind==='coop'?'Invite a friend to fight two Legend bots.':'Accept a request to become friends. Open this screen to receive invitations.');
- const list=document.createElement('div');list.className='wide';desk.append(list);
- let seq=0;
- async function redraw(){
-   const tag=++seq;
-   const [requests,invites]=await Promise.all(['inbox','invites'].map(k=>ref(k+'/'+me).get()));
-   const rows=await Promise.all(Object.keys(requests.val()||{}).filter(validName).map(async id=>[id,(await ref('inbox/'+id+'/'+me).get()).exists()]));
-   if(tag!==seq||!list.isConnected)return;
+ input.onkeydown=e=>{if(e.key==='Enter')send.click()};
+ const status=noteCloud(kind==='coop'?'Choose a friend to face two Legend bots.':'Add by username or invite a friend to Co-op.');
+ const list=document.createElement('div');
+ list.className='wide friendsList';desk.append(list);
+ const links=new Map(),expanded=new Set();
+ let invites={},loaded=false;
+ function element(parent,tag,text,cls){
+   const el=document.createElement(tag);el.className=cls||'';el.textContent=text;parent.append(el);return el
+ }
+ function actionButton(parent,label,fn){
+   const el=optionCloud(label,fn);parent.append(el);return el
+ }
+ function redraw(){
+   if(!list.isConnected)return;
+   const rows=[...links.values()].sort((a,b)=>a.id.localeCompare(b.id));
+   const friends=rows.filter(row=>row.mutual),requests=rows.filter(row=>row.mutual===false);
+   const scroll=desk.scrollTop;
    list.replaceChildren();
-   for(const [id,friends] of rows){
-     const btn=(label,fn)=>list.append(optionCloud(label,fn));
-     if(!friends){
-       btn('Accept @'+id,async()=>{await ref('inbox/'+id+'/'+me).set(true);await redraw()});
-       btn('Decline',()=>ref('inbox/'+me+'/'+id).remove())
-     }else{
-       const invite=invites.child(id).val();
-       if(typeof invite==="string"&&/^[A-F0-9]{12}$/.test(invite))btn('Join @'+id+' · Co-op',async()=>{await ref('invites/'+me+'/'+id).remove();await joinCloud(invite,'coop')});
-       btn('Invite @'+id+' · Co-op',()=>hostCloud('coop',id));
-       btn('Remove @'+id,()=>cloudRoot.update({['inbox/'+me+'/'+id]:null,['inbox/'+id+'/'+me]:null,['invites/'+me+'/'+id]:null}))
+   if(!loaded||rows.some(r=>r.mutual==null))element(list,'p','Loading players…');
+   if(requests.length){
+     element(list,'h3','Requests · '+requests.length);
+     for(const {id,card} of requests){
+       const line=element(list,'div','','requestLine');
+       actionButton(line,'Accept @'+playerCase(id,card?.display),()=>ref('inbox/'+id+'/'+me).set(true));
+       actionButton(line,'Decline',()=>ref('inbox/'+me+'/'+id).remove())
      }
    }
-   if(!rows.length)list.textContent='No friends or incoming requests yet.'
+   element(list,'h3','Friends · '+friends.length);
+   if(loaded&&!rows.length)element(list,'p','No friends yet. Enter a username above to send a request.');
+   for(const {id,card} of friends){
+     const name=playerCase(id,card?.display);
+     const row=element(list,'article','','friendCard');
+     const info=element(row,'button','','friendInfo');
+     const face=element(info,'canvas','');face.width=face.height=120;
+     const valid=Number.isInteger(card?.fighter)&&!!roster[card.fighter];
+     const pen=face.getContext('2d');
+     if(valid){
+       const old=c;c=pen;pose(card.fighter,0,57,148,151);c=old
+     }else{
+       pen.fillStyle='#c6e6ff';pen.font='900 60px system-ui';pen.textAlign='center';pen.fillText(name[0].toUpperCase(),60,82)
+     }
+     const identity=element(info,'div','');
+     element(identity,'strong','@'+name);
+     const rated=Number.isInteger(card?.rating)&&Math.abs(card.rating)<100000;
+     const tier=rated?division(card.rating):'';
+     row.style.setProperty('--medal',({Diamond:'#65f5ff',Platinum:'#a5bfff',Gold:'#ffdb68',Silver:'#d5e8ff',Bronze:'#efac83'})[tier]||'#95acc7');
+     element(identity,'span',rated?tier+' · '+card.rating+' Elo':'Rank unavailable','friendRank');
+     const invite=invites[id],canJoin=typeof invite==='string'&&/^[A-F0-9]{12}$/.test(invite);
+     const button=actionButton(row,(canJoin?'Join @':'Invite @')+name+' · Co-op',async()=>{
+       if(!canJoin)return hostCloud('coop',id);
+       await ref('invites/'+me+'/'+id).remove();await joinCloud(invite,'coop')
+     });
+     button.className=canJoin?'joinFriend':'inviteFriend';
+     const details=element(row,'div','','friendDetails');
+     const mastery=Number.isSafeInteger(card?.mastery)&&card.mastery>0?' · Mastery '+card.mastery:'';
+     element(details,'strong',valid?roster[card.fighter][0]+mastery:'Profile available after their next sign-in');
+     if(rated){
+       const next=[1000,1200,1400,1600].find(v=>v>card.rating);
+       element(details,'span',next?(next-card.rating)+' Elo to '+division(next):'Highest division');
+     }
+     actionButton(details,'Remove @'+name,async()=>{
+       if(confirm('Remove @'+name+' from friends?'))await cloudRoot.update({['inbox/'+me+'/'+id]:null,['inbox/'+id+'/'+me]:null,['invites/'+me+'/'+id]:null,['invites/'+id+'/'+me]:null})
+     });
+     function toggle(){details.hidden=!expanded.has(id);info.setAttribute('aria-expanded',String(!details.hidden))}
+     info.onclick=()=>{if(expanded.has(id))expanded.delete(id);else expanded.add(id);toggle()};toggle()
+   }
+   desk.scrollTop=scroll
  }
- for(const k of ['inbox','invites'])listen(ref(k+'/'+me),()=>redraw().catch(cloudError));
- later(()=>redraw().catch(cloudError),8000)
+ function watch(row,path,key,parse){
+   const node=ref(path),handler=s=>{row[key]=parse(s);redraw()};
+   node.on('value',handler,()=>{row[key]=null;redraw()});
+   row.stop.push(()=>node.off('value',handler))
+ }
+ listen(ref('inbox/'+me),value=>{
+   loaded=true;
+   const names=new Set(Object.keys(value||{}).filter(id=>validName(id)&&id!==me));
+   for(const [id,row] of links)if(!names.has(id)){
+     row.stop.forEach(fn=>fn());links.delete(id);expanded.delete(id)
+   }
+   for(const id of names)if(!links.has(id)){
+     const row={id,stop:[]};links.set(id,row);
+     watch(row,'inbox/'+id+'/'+me,'mutual',s=>s.exists());
+     watch(row,'inbox/'+id+'/-card','card',s=>s.val())
+   }
+   redraw()
+ });
+ listen(ref('invites/'+me),value=>{invites=value||{};redraw()});
+ cleanups.push(()=>{for(const row of links.values())row.stop.forEach(fn=>fn())})
 }
 function ticket(){
- return {name:me,uid:account,id:choice,rating:elo}
+ return {name:me,display:profileName.slice(1),uid:account,id:choice,rating:elo}
 }
 function roomId(){
  return [...crypto.getRandomValues(new Uint8Array(6))].map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase()
@@ -293,7 +378,7 @@ function beginCloud(room,data,slot){
  p=units[slot];b=units[1-slot];p.skin=profile.skins[p.i];p.trim=profile.trims[p.i];
 
  $('right').style.setProperty('--tone',roster[b.i][1]);
- units[0].handle=host.name;units[1].handle=guest.name;
+ units[0].handle=playerCase(host.name,host.display);units[1].handle=playerCase(guest.name,guest.display);
  const remote=units[1];remote.remote=true;remote.inputX=remote.inputY=0;remote.auto=true;
  let heard=Date.now(),lastId=0,seq=0,done=false;
  const input=room.child('input'),state=room.child('state');

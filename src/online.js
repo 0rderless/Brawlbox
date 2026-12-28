@@ -44,7 +44,7 @@ function lobby(kind){
    pass.type='password';pass.autocomplete='current-password';
    async function login(register){
      const data=await rpc('auth',{name:name.value.trim(),pass:pass.value,register});
-     account=data.key;profileName='@'+data.name;elo=data.elo;loadProfile();
+     account=data.key;profileName='@'+playerCase(data.name,name.value.trim());elo=data.elo;loadProfile();
      if(data.progress)profile=data.progress;
      daily();roster.forEach((_,i)=>portrait(i));lobby(kind)
    }
@@ -98,7 +98,7 @@ async function poll(gen,kind){
    }
    const prior=p;
    units=state.units;p=units[localSlot];b=units[1-localSlot];
-   units.forEach((u,i)=>u.handle=state.names[i]);
+   units.forEach((u,i)=>u.handle=playerCase(state.names[i]));
    p.hold=prior.hold;p.charge=prior.charge;p.trim=profile.trims[p.i];p.skin=profile.skins[p.i];
    if(p.flash>0&&!prior.flash)tone(110);
    clock=state.clock;camera=state.camera;pan=state.pan;fx=state.fx;shake=state.shake;

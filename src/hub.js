@@ -4,7 +4,7 @@ function division(score){
 }
 function refreshHub(){
  daily();
- $('myName').textContent=profileName;
+ $('myName').textContent=visibleProfile();
  $('myRank').textContent=account?division(elo)+' · '+elo+' Elo':'Profile · Sign in';
  $('money').textContent=String(profile.coins);
  $('heroName').textContent=roster[choice][0];
