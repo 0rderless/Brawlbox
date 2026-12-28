@@ -36,8 +36,8 @@ function heroFrame(t){
  if(profile.skins[choice])c.filter='hue-rotate('+profile.skins[choice]+'deg)';
  pose(choice,0,0,0,480);c.filter='none';
  if([6,8].includes(choice)){
-   c.save();c.translate(118,-173);c.rotate(-1.06);c.scale(3,3);c.translate(-19,30);weapon(choice,profile.trims[choice]||roster[choice][1]);c.restore();
-   if(choice===6){c.translate(-104,-168);c.rotate(-2.1);c.scale(3,3);dagger(roster[choice][1])}
+   c.save();c.translate(choice===6?150:114,-186);c.rotate(-1.06);c.scale(3,3);c.translate(-19,30);weapon(choice,profile.trims[choice]||roster[choice][1]);c.restore();
+   if(choice===6){c.translate(-63,-175);c.rotate(-2.1);c.scale(3,3);dagger(roster[choice][1])}
  }
  c.restore();c=ctx
 }

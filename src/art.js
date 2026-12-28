@@ -98,8 +98,8 @@ function portrait(i){
  if(typeof profile!=='undefined'&&profile.skins[i])c.filter='hue-rotate('+profile.skins[i]+'deg) saturate(1.3)';
  pose(i,0,155,276,268);
  if(i===6||i===8){
-   c.save();c.translate(219,181);c.rotate(-1.08);c.scale(1.75,1.75);c.translate(-19,30);weapon(i,roster[i][1]);c.restore();
-   if(i===6){c.save();c.translate(99,181);c.rotate(-2.08);c.scale(1.8,1.8);dagger(roster[i][1]);c.restore()}
+   c.save();c.translate(i===6?239:219,i===6?173:171);c.rotate(-1.08);c.scale(1.75,1.75);c.translate(-19,30);weapon(i,roster[i][1]);c.restore();
+   if(i===6){c.save();c.translate(120,179);c.rotate(-2.08);c.scale(1.8,1.8);dagger(roster[i][1]);c.restore()}
  }
  c.filter='none';
  c=ctx;
@@ -197,6 +197,7 @@ function stage(){
  }
 }
 
+const fighterHeight=[97,98,95,101,96,102,99,101,97,102,100];
 function fighter(f){
  const {i,x,y,face,vx,move:m}=f;
  const a=roster[i][1];
@@ -214,7 +215,7 @@ function fighter(f){
  const active=breathing||volley||m&&m.t>=m.wind&&m.t<m.wind+.15;
  const row=breathing?2:f.entrance>.64?6:f.entrance>.35?8:f.victory?6:f.stun?5:active?2:f.charge||m&&m.t<m.wind?8:f.landing>0?7:!f.ground?3:f.dash?1:run?(phase<.5?1:4):0;
  const bob=run&&f.ground?-Math.abs(Math.sin(phase*Math.PI))*6:0;
- const size=[97,98,95,101,96,102,99,101,97,102,100][i];
+ const size=fighterHeight[i];
  c.translate(0,bob);
  if(f.dash)c.globalAlpha=.64;
  const spin=m?.signature&&[6,9].includes(i)&&m.t>=m.wind;
@@ -236,7 +237,8 @@ function fighter(f){
    }
  }
  if(f.skin)c.filter='hue-rotate('+f.skin+'deg) saturate(1.3)';
- pose(i,row,0,0,size*(row===7?.82:1)+(row===0?Math.sin(clock*4)*1.25:0));
+ const height=size*(row===7?.82:1)+(row===0?Math.sin(clock*4)*1.25:0);
+ pose(i,row,0,0,height);
  c.filter='none';
  if(f.trim){
    c.shadowColor=f.trim;c.shadowBlur=12;
@@ -246,7 +248,7 @@ function fighter(f){
    }
  }
  if(breathing)mouthFire(f,m);
- else if(![5,7,10].includes(i)&&!f.stun&&!f.toss&&row!==6)drawGear(f,row,spin,f.trim||a);
+ else if(![5,7,10].includes(i)&&!f.stun&&!f.toss&&row!==6)drawGear(f,row,spin,f.trim||a,height);
  c.restore()
 }
 
@@ -273,11 +275,23 @@ function weaponPath(i,m,time,rest){
  return {angle:rest+(aim-rest)*effort,dx:dx*effort,dy:(Math.sin(aim)*8-(i===3?8*(1-release):0))*effort,
    drive:effort*(extend*(thrust?8:5)-6*(1-release)),sweep}
 }
-function drawGear(f,row,spin,a){
+// Hand centres in local pose coordinates. Columns follow the sprite rows.
+const grips={
+ 0:[[33,-39],[39,-43],[39,-47],[32,-84],[35,-50],,,[17,-11],[27,-33]],
+ 1:[[30,-38],[36,-41],[41,-48],[30,-84],[31,-50],,,[16,-11],[26,-40]],
+ 2:[[30,-37],[35,-38],[38,-45],[32,-79],[30,-46],,,[13,-12],[25,-33]],
+ 3:[[34,-38],[38,-48],[42,-50],[33,-84],[35,-53],,,[14,-12],[33,-42]],
+ 4:[[34,-36],[39,-40],[40,-44],[29,-82],[32,-48],,,[20,-11],[33,-34]],
+ 6:[[31,-38],[36,-43],[40,-41],[33,-50],[30,-42],,,[26,-11],[30,-36]],
+ 8:[[23,-38],[27,-41],[33,-40],[24,-48],[20,-42],,,[18,-11],[24,-34]],
+ 9:[[33,-39],[36,-42],[41,-40],[30,-53],[24,-43],,,[27,-12],[32,-35]]
+};
+const offHand=[[-13,-36],[-20,-39],[-13,-40],[-9,-43],[3,-43],,,[-14,-34],[-10,-58]];
+function drawGear(f,row,spin,a,h){
  const {i,move:m}=f;
  const running=row===1||row===4;
  const rest=f.hold||f.charge?-1.84:running?-.38:-.82+Math.sin(clock*4)*.06;
- const [x,y]=row===2?[[35,-42],[28,-45],[33,-43],[41,-50],[32,-45],[0,0],[36,-44],[0,0],[35,-47],[35,-43]][i]:[[29,-39],[32,-41],[38,-44],[26,-77],[29,-37],[24,-40],[0,0],[28,-25],[22,-40]][row];
+ const [x,y]=grips[i][row].map(v=>row===7?v:v*h/fighterHeight[i]);
  const state=m?weaponPath(i,m,m.t,rest):{angle:rest,dx:0,dy:0};
  const scale=i===4?.8:.92;
  if(m&&!spin&&m.t>=m.wind*.6&&m.t<m.wind+.19){
@@ -285,7 +299,7 @@ function drawGear(f,row,spin,a){
    const offset=i===8?-.33:i===1?.22:0;
    const point=(time,length)=>{
      const pose=weaponPath(i,m,time,rest);
-     return [x+pose.dx+length*Math.cos(pose.angle+offset),y+pose.dy+length*Math.sin(pose.angle+offset)]
+     return [x+length*Math.cos(pose.angle+offset),y+length*Math.sin(pose.angle+offset)]
    };
    c.save();c.lineCap='round';
    for(let j=8;j>0;j--){
@@ -300,14 +314,17 @@ function drawGear(f,row,spin,a){
    c.restore()
  }
  if(i===6){
-   c.save();c.translate(row===2?-12:-18,-36);
+   c.save();c.translate(...offHand[row]);
    c.rotate(spin?Math.PI:-2.28-(state.angle-rest)*.72);dagger(a);c.restore()
  }
- const gx=x+state.dx,gy=y+state.dy;
- if(m){line(ink,13,x,y,gx,gy);line(a,7,x,y,gx,gy)}
- c.translate(gx,gy);c.rotate(spin?0:state.angle);c.scale(scale,.92);
+ c.save();c.translate(x,y);c.rotate(spin?0:state.angle);c.scale(scale,.92);
  c.translate(-19,30);weapon(i,a);
- oval(ink,19,-30,8);oval(a,19,-30,5);line('#ffffff99',2,16,-33,21,-33)
+ c.restore();
+ // Restore the sprite's actual gloved fingers over the grip.
+ c.save();c.shadowBlur=0;c.beginPath();c.arc(x,y,i===3?8:5.5,0,tau);
+ if(i===6){const [u,v]=offHand[row];c.moveTo(u+6,v);c.arc(u,v,6,0,tau)}
+ c.clip();if(f.skin)c.filter='hue-rotate('+f.skin+'deg) saturate(1.3)';
+ pose(i,row,0,0,h);c.restore()
 }
 function island(l,r,small,accent){
  const dark=['','','','#24134e','#254e83','#451832','#06436a','#153934'][map];
