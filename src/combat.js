@@ -156,7 +156,13 @@ function action(f,t,k,smart,vertical){
  if(!special&&!smart&&vertical<-.6)angle=-1.33;
  if(!f.ground&&vertical>.62&&!recover)angle=1.35;
  f.move={charged,punish,gun:f.i===5&&!dive&&!recover,chain,signature,dive,angle,reach:reach+(heavy?25:0),power:Math.round(power*(heavy?2:special?1.55:chain===3?1.35:1)),end:Math.max(duration,wind+.12)+(heavy?.21:special?.18:0),wind,t:0,strong:punish||heavy||special||chain===3,special};
- if(f.i===7&&!special){f.move.rear=!!f.nextRear;f.nextRear=!f.nextRear}
+ if(f.i===7&&k==='light'){
+   const m=f.move;
+   m.pair=true;m.interval=.125;m.rear=false;
+   m.crossPower=Math.round(m.power*.55);m.power-=m.crossPower;
+   m.crossStrong=m.strong;m.strong=false;
+   m.end=Math.max(m.end,wind+m.interval+.115)
+ }
  f.move.orb=f.i===10&&!special;
  if(signature){
    const m=f.move;
@@ -278,11 +284,16 @@ function strike(f,t,m){
      announce('SPIKE ↓');
    }
  }
+ if(m.pair){
+   m.contactX=dx;m.contactY=dy;
+   if(!m.rear){t.vx=f.face*clamp((m.reach+17-dx)*6,0,46);t.vy=0;t.stun=.18;t.flash=.055}
+ }
  t.ground=false;
  const finisher=f.i===7&&m.signature&&m.finalPulse;
- const impactY=t.y-(finisher?76:36);
+ const impactY=t.y-(finisher?76:m.pair?(m.rear?57:39):36);
  spark(t.x,impactY,roster[f.i][1],finisher?30:18);spark(t.x,impactY,'#fffacb');
  if(finisher){shake=9;freeze=.09;tone(64,.21)}
+ else if(m.pair&&!m.rear){shake=1.6;freeze=.016}
  else if(f.i===7&&m.signature&&!m.finalPulse){shake=1;freeze=.004}else{shake=m.strong?7:3;freeze=m.strong?.064:.032}if(!finisher)tone(m.strong?93:144,.16);
  if(f===p||f.owner===p){hits=clock-(p.hitAt??-10)<.87?hits+1:1;p.hitAt=clock;best=Math.max(best,hits);damage=m.power;
    if(b.dummy&&hits>record){
@@ -426,6 +437,14 @@ function update(f,t,dt){
  if(f.approach>0){let advance=Math.min(f.approach,dt*900);f.x+=f.face*advance;f.approach-=advance}
  if(m.ultimate){
    ultimateTick(f,m)
+ }else if(m.pair){
+   const elapsed=m.t-m.wind;
+   if(!m.rear&&elapsed>=m.interval){
+     m.rear=true;m.hit=false;m.power=m.crossPower;m.strong=m.crossStrong;
+     delete m.contactX;delete m.contactY
+   }
+   const age=elapsed-(m.rear?m.interval:0);
+   if(age>=0&&age<.055)strike(f,t,m)
  }else if(m.orb){
    if(!m.fired&&m.t>=m.wind)castFlame(f,m)
  }else if(m.signature){

@@ -48,7 +48,7 @@ function drawUnit(f){
      poly('#fff8bc',38,y-2,57,y-11,53,y-2,79,y,53,y+4,57,y+11)
    }
    c.restore();
- }else if(m&&[5,7,10].includes(f.i)&&!m.gun&&!m.orb&&m.t>=m.wind&&m.t<m.wind+.16){
+ }else if(m&&!m.pair&&[5,7,10].includes(f.i)&&!m.gun&&!m.orb&&m.t>=m.wind&&m.t<m.wind+.16){
  c.save();c.translate(f.x,f.y-34);c.scale(f.face,1);c.rotate(m.angle);
  let w=m.vertical?1.18:m.signature?([1,3].includes(f.i)?Math.PI:1.15):.76;
  c.beginPath();c.moveTo(0,0);c.arc(0,0,m.reach,-w,w);c.fillStyle=a+'66';c.fill();

@@ -11,7 +11,12 @@ $('cards').children[5].onclick();
 assert.equal(choice,5);assert($('gear').textContent.includes('Dual pistols'));
 function run(n){for(let i=0;i<n&&!paused;i++)step(1/120);render(1)}
 for(choice=0;choice<roster.length;choice++){
- start('train');p.x=60;request('attack');release('attack');run(22);assert(b.percent===roster[choice][5]);console.log(choice,b.percent);
+ start('train');p.x=60;request('attack');release('attack');
+ if(choice===7){
+   run(12);assert(!p.move.rear&&p.move.hit&&b.percent===5);
+   run(16);assert(p.move.rear&&p.move.hit&&hits===2)
+ }else run(22);
+ assert(b.percent===roster[choice][5]);console.log(choice,b.percent);
  start('train');p.x=40;request('attack');run(48);release('attack');run(30);assert(b.percent===2*roster[choice][5])
  start('train');p.x=55;request('special');run(26);assert(b.percent>0);start('train');request('dodge');run(10);assert(p.inv>0);start('train');request('jump');run(20);assert(p.y<0);
  start('train');p.x=403;run(200);assert(p.ground&&p.x>0&&p.x<=360);

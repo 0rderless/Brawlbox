@@ -210,7 +210,7 @@ function fighter(f){
  const run=Math.abs(vx)>92,phase=(clock*4)%1;
  const breathing=(m?.signature&&i===2||m?.ultimate&&i===2)&&m.t>=m.wind;
  const volley=(m?.signature||m?.ultimate)&&i===5&&m.t>=m.wind;
- const active=breathing||volley||m&&m.t>=m.wind&&m.t<m.wind+.15;
+ const active=m?.pair&&m.t>=m.wind||breathing||volley||m&&m.t>=m.wind&&m.t<m.wind+.15;
  const row=breathing?2:f.entrance>.64?6:f.entrance>.35?8:f.victory?6:f.stun?5:active?2:f.charge||m&&m.t<m.wind?8:f.landing>0?7:!f.ground?3:f.dash?1:run?(phase<.5?1:4):0;
  const bob=run&&f.ground&&!m?-.65*(1-Math.cos(phase*tau)):0;
  const size=fighterHeight[i];
@@ -223,7 +223,7 @@ function fighter(f){
  }
  if(f.stun)c.rotate(clamp(-f.vx*face/1950,-.6,.6));
  if(f.hold||m&&!active&&m.t<m.wind)c.rotate(-.12);
- if(m&&!spin&&!f.stun&&!breathing&&!(i===7&&m.signature)){
+ if(m&&!m.pair&&!spin&&!f.stun&&!breathing&&!(i===7&&m.signature)){
    const u=m.t-m.wind;
    const pulse=volley&&m.pulse>=0?u-(m.ultimate?ultimateBeats[5][m.pulse]:m.pulse*m.interval):u;
    const kick=pulse<0?0:Math.sin(Math.PI*clamp(pulse/.135,0,1))**.65;
@@ -418,7 +418,9 @@ function metalMan(row,x,y,h,m,trim){
  const rear=rush||upper?n%2===1:row===2&&m?.rear;
  const finish=rush&&m.finalPulse;
  const age=rush?m.t-m.wind-n*m.interval:upper?m.t-m.wind-(n?.24:0):0;
- const lean=row===5?-10:running||rush||row===2?6:0;
+ const beat=m?.pair?m.t-m.wind-(m.rear?m.interval:0):0;
+ const extension=m?.pair?clamp(Math.min(1+beat/.045,1-(beat-.016)/.09),0,1):0;
+ const lean=m?.pair?extension*(rear?7:4):row===5?-10:running||rush||row===2?6:0;
  for(const d of [-1,1]){
    const knee=running&&d===(row===1?1:-1)||row===3&&d===1;
    const fx=d*(running?26:19),fy=knee?-13:0;
@@ -437,7 +439,16 @@ function metalMan(row,x,y,h,m,trim){
    if(row===3&&front)gy=-80;
    if(row===8){gx-=9;gy=-48}
    const punching=(rush||upper||row===2)&&front!==!!rear;
-   if(punching){
+   if(m?.pair){
+     // The rear fist crosses the torso while the lead hand returns to guard.
+     const guardX=front?27:-16,guardY=front?-44:-56;
+     const reach=front===!!m.rear?0:extension;
+     const targetX=m.contactX??m.reach*Math.cos(m.angle);
+     const targetY=m.contactY??m.reach*Math.sin(m.angle);
+     gx=guardX+(Math.max(19,targetX-lean-7)-guardX)*reach;
+     gy=guardY+(targetY-(front?39:57)-guardY)*reach;
+     if(reach>.75)line(ice,2,ax,ay-6,gx,gy-6)
+   }else if(punching){
      const force=rush?clamp(1-(age-.018)/(finish?.102:m.interval-.018),0,1):upper?clamp(1-age/.25,0,1):m?clamp((.15-(m.t-m.wind))/.09,0,1):1;
      gx=25+force*(rush?m.reach-52:upper?95:37);
      gy=-45+(rush?Math.sin(n*4)*11+Math.tan(m.angle)*gx:upper&&n?-59*force:Math.sin(m?.angle||0)*41);
