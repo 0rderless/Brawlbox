@@ -32,12 +32,12 @@ Aim light attacks with the stick. Chase a launcher with Jump. A successful hit o
 | Lux | Frost claws | Glacier cage freezes on the second pulse |
 | Ontro | Dual pistols | Ricochet storm fires three volleys |
 | Necromancer | Twin daggers | Reaper spin sweeps both sides four times |
-| Kraken | Iron fists | Magma breath scorches a wide cone |
+| The Puncher | Titanium fists | Piston rush lands ten punches and launches on the last |
 | Vesper | Pirate cutlass | Black sail launches with a rising sword wave |
 | Rune | Sun staff | Sand cyclone draws fighters up into a twister |
 | Zuri | Black flame | Void lance channels black magic and launches on the fourth pulse |
 
-At full power, tap Special to use the selected fighter’s ultimate. Open Help to see both of their moves. Kai crosses his dash path twice, Nyx collapses a moon, Finn channels dragon fire, Bolt targets a lightning strike and Lux shatters ice. Ontro fires a five-shot volley, Necromancer closes a ring of knives, Kraken erupts lava, Vesper calls a broadside, Rune raises a sand pillar and Zuri detonates a black star.
+At full power, tap Special to use the selected fighter’s ultimate. Open Help to see both of their moves. Kai crosses his dash path twice, Nyx collapses a moon, Finn channels dragon fire, Bolt targets a lightning strike and Lux shatters ice. Ontro fires a five-shot volley, Necromancer closes a ring of knives, The Puncher delivers a steel uppercut, Vesper calls a broadside, Rune raises a sand pillar and Zuri detonates a black star.
 
 ## Modes and progression
 

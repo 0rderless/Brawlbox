@@ -49,6 +49,7 @@ const extraSheets=['wave','wave-more','charge','classic-more','ontro-more','zuri
  const img=new Image();img.src='art/'+name+'.webp?v=6.1';return img
 });
 function pose(i,row,x,y,h){
+ if(i===7){metalMan(row,x,y,h);return}
  if(i===10){
    const sheet=extraSheets[5],w=sheet.naturalWidth/3,v=sheet.height/3;
    // Exclude the painted projectile from the casting frame.
@@ -207,7 +208,7 @@ function fighter(f){
    box(ink,-21,-8,42,8);c.restore();return
  }
  const run=Math.abs(vx)>92,phase=(clock*4)%1;
- const breathing=(m?.signature&&[2,7].includes(i)||m?.ultimate&&i===2)&&m.t>=m.wind;
+ const breathing=(m?.signature&&i===2||m?.ultimate&&i===2)&&m.t>=m.wind;
  const volley=(m?.signature||m?.ultimate)&&i===5&&m.t>=m.wind;
  const active=breathing||volley||m&&m.t>=m.wind&&m.t<m.wind+.15;
  const row=breathing?2:f.entrance>.64?6:f.entrance>.35?8:f.victory?6:f.stun?5:active?2:f.charge||m&&m.t<m.wind?8:f.landing>0?7:!f.ground?3:f.dash?1:run?(phase<.5?1:4):0;
@@ -235,11 +236,11 @@ function fighter(f){
  }
  if(f.skin)c.filter='hue-rotate('+f.skin+'deg) saturate(1.3)';
  const height=size*(row===7?.82:1)+(row===0?Math.sin(clock*4)*1.25:0);
- pose(i,row,0,0,height);
+ if(i===7)metalMan(row,0,0,height,m,f.trim);else pose(i,row,0,0,height);
  c.filter='none';
  if(f.trim){
    c.shadowColor=f.trim;c.shadowBlur=12;
-   if([5,7].includes(i)){
+   if(i===5){
      c.strokeStyle=f.trim;c.lineWidth=3;
      for(const x of [-26,27]){c.beginPath();c.arc(x,-44,13,0,tau);c.stroke()}
    }
@@ -403,3 +404,69 @@ function island(l,r,small,accent){
 }
 
 ready();
+
+// The Puncher has independent piston arms so each contact matches the simulation.
+function metalMan(row,x,y,h,m,trim){
+ c.save();c.translate(x,y);c.scale(h/100,h/100);c.lineJoin=c.lineCap='round';
+ const steel='#9bb2cc',shade='#435573',dark='#0c172e',ice='#efffff',light=trim||'#2dfaff',gold='#ffb830';
+ function plate(color,...points){
+   poly(color,...points);line(dark,1.8,...points,points[0],points[1])
+ }
+ const running=row===1||row===4,attack=m&&m.t>=m.wind;
+ const rush=attack&&m.signature,upper=attack&&m.ultimate;
+ const n=m?.pulse??0;
+ const age=rush?m.t-m.wind-n*m.interval:upper?m.t-m.wind-(n?.24:0):0;
+ const lean=row===5?-10:running||rush||row===2?6:0;
+ for(const d of [-1,1]){
+   const knee=running&&d===(row===1?1:-1)||row===3&&d===1;
+   const fx=d*(running?26:19),fy=knee?-13:0;
+   line(dark,16,0,-32,fx,-15+fy,fx,fy-7);line(shade,11,0,-32,fx,-15+fy);
+   c.save();c.translate(fx,fy);
+   plate(steel,-10,-18,5,-20,8,-11,15,-7,16,-1,-10,-1);
+   poly(shade,-9,-14,0,-10,-1,-4,14,-4,15,-2,-9,-2);
+   line(ice,2,-6,-16,4,-17);line(light,2,4,-8,11,-6);c.restore()
+ }
+ c.translate(lean,0);
+ function arm(front){
+   const sign=front?1:-1,ax=sign*17,ay=-53;
+   let gx=sign*29,gy=-42;
+   if(row===6)gy=-78;
+   if(row===7)gy=-22;
+   if(row===3&&front)gy=-80;
+   if(row===8){gx-=9;gy=-48}
+   const punching=(rush||upper)?front===(n%2===0):front&&row===2;
+   if(punching){
+     const force=rush?Math.max(0,1-age/m.interval):upper?clamp(1-age/.25,0,1):1;
+     gx=25+force*(rush?m.reach-52:upper?95:37);
+     gy=-45+(rush?Math.sin(n*4)*11+Math.tan(m.angle)*gx:upper&&n?-59*force:Math.sin(m?.angle||0)*41);
+     if(rush||upper)for(let j=-1;j<=1;j++)line(j?light:ice,2,ax,ay+j*9,gx,gy+j*9)
+   }
+   line(dark,16,ax,ay,gx,gy);line(shade,12,ax,ay,gx,gy);line(ice,3,ax,ay-3,gx,gy-3);
+   oval(dark,ax,ay,12);oval(steel,ax,ay,10);oval(shade,ax,ay+2,8);oval(light,ax,ay,4);
+   c.save();c.translate(gx,gy);c.rotate(punching?-.05:sign*-.26);
+   plate(shade,-14,-8,-6,-14,8,-13,14,-7,13,8,6,14,-9,11,-15,3);
+   plate(steel,-12,-7,-6,-12,4,-11,6,7,-6,9,-13,3);
+   line(ice,2,-10,-6,-5,-10,2,-9);line(gold,3,-10,-1,-7,5);
+   for(let j=-9;j<=6;j+=5){
+     plate(steel,3,j,11,j,14,j+3,11,j+5,4,j+5);line(ice,1.5,6,j+1.6,10,j+1.6)
+   }
+   plate(steel,-6,4,1,1,8,5,6,10,-3,10);
+   c.restore()
+ }
+ if(!(rush||upper)||n%2===0)arm(false);
+ plate(shade,-21,-59,-8,-65,16,-62,23,-52,13,-28,-10,-26);
+ plate(steel,-20,-57,-8,-61,5,-56,21,-60,15,-44,4,-38,-10,-43);
+ line(ice,3,-15,-55,4,-50,17,-56);
+ oval(dark,5,-48,7);oval(light,5,-48,5);oval(ice,6,-49,2.6);
+ line(dark,7,-10,-29,12,-29);line(gold,3,-9,-29,11,-29);
+ plate(steel,-18,-76,-12,-91,0,-98,16,-95,25,-83,23,-67,15,-59,-2,-61,-15,-67);
+ poly(shade,-17,-76,-11,-87,-8,-74,1,-67,17,-62,0,-62,-14,-68);
+ poly(ice,-11,-89,1,-96,15,-93,20,-86,3,-91);
+ plate(dark,-8,-81,12,-77,24,-81,22,-71,12,-70,-6,-73);
+ poly(light,-5,-79,10,-76,9,-73,0,-75);poly(light,15,-76,23,-79,20,-74,15,-73);
+ plate(steel,0,-70,12,-68,21,-70,17,-61,7,-61);
+ for(let j=7;j<17;j+=4)line(dark,1.8,j,-66,j,-63);
+ oval(dark,-13,-74,7);oval(shade,-13,-74,5);oval(gold,-13,-74,3);
+ arm(true);if((rush||upper)&&n%2===1)arm(false);
+ c.restore()
+}

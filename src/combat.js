@@ -135,7 +135,7 @@ function action(f,t,k,smart,vertical){
  let angle=smart&&dist<(f.i===5?320:245)?Math.atan2(dy,Math.abs(dx)):vertical*.97;
  if(dive)angle=1.44;
  else if(recover){f.air=false;f.vy=-660;f.vx=(smart&&Math.abs(f.x)>320?-Math.sign(f.x):f.face)*340;angle=-1.1}
- else if(signature){f.specialCD=1.2;reach=[176,158,226,165,146,300,129,190,195,142,320][f.i];
+ else if(signature){f.specialCD=1.2;reach=[176,158,226,165,146,300,129,132,195,142,320][f.i];
    angle=[2,5,7,10].includes(f.i)?clamp(angle,-.49,.49):0}
  if(!dive&&!signature&&smart&&f.i!==5&&f.i!==10&&Math.abs(dx)<reach+(f.i===3?83:67)&&Math.abs(dx)>reach-10&&Math.abs(dy)<70&&!recover)f.approach=Math.min(f.i===3?64:48,Math.abs(dx)-reach+12);
  let chain=k==='light'&&clock-f.last<.75?(f.chain%3)+1:k==='light'?1:0;
@@ -215,6 +215,7 @@ function strike(f,t,m){
      t.stun=m.interval+.055;
      t.vx=[1,9].includes(f.i)?-side*170:side*35;
      t.vy=f.i===9?-160:-60;
+     if(f.i===7){t.vx=0;t.vy=0}
      if(f.i===1)t.vx=clamp((f.x-t.x)*4,-390,390);
      if(f.i===4){t.frozen=m.interval;t.vx=0;t.vy=0}
      t.waiting=false
@@ -224,7 +225,7 @@ function strike(f,t,m){
      if(f.i===4){t.frozen=.42;t.stun=.47;t.vx*=.46}
      if(f.i===5)f.vx=-f.face*148;
      if(f.i===8){f.vy=-406;f.vx=f.face*235}
-     if(f.i===7)t.burn=.65;
+     if(f.i===7){t.vx=f.face*force*1.08;t.vy=-force*.67}
      if(f.i===10){
        const launch=(490+Math.max(0,t.percent-45)*3.9)*(1+m.charged*.24);
        t.vx=f.face*launch;t.vy=-launch*.62;t.stun=.36
@@ -244,10 +245,10 @@ function strike(f,t,m){
      if(f.i===1||f.i===6||f.i===10)t.vx=clamp((m.focus-t.x)*5,-345,345);
      if(f.i===4)t.frozen=m.gap+.04;
      if(f.i===9)t.vy=-245;
-     if(f.i===7)t.vy=-285
+     if(f.i===7)t.vy=-180
    }else{
      if(f.i===4)t.frozen=0;
-     if(f.i===2||f.i===7)t.burn=.66;
+     if(f.i===2)t.burn=.66;
      if([0,2,5,8].includes(f.i))t.vx=f.face*Math.abs(t.vx);
      if(f.i===3)t.vy=-force;
    }
@@ -277,7 +278,7 @@ function strike(f,t,m){
    }
  }
  t.ground=false;
- spark(t.x,t.y-36,roster[f.i][1],18);spark(t.x,t.y-36,'#fffacb');shake=m.strong?7:3;freeze=m.strong?.064:.032;tone(m.strong?93:144,.16);
+ spark(t.x,t.y-36,roster[f.i][1],18);spark(t.x,t.y-36,'#fffacb');if(f.i===7&&m.signature&&!m.finalPulse){shake=1;freeze=.004}else{shake=m.strong?7:3;freeze=m.strong?.064:.032}tone(m.strong?93:144,.16);
  if(f===p||f.owner===p){hits=clock-(p.hitAt??-10)<.87?hits+1:1;p.hitAt=clock;best=Math.max(best,hits);damage=m.power;
    if(b.dummy&&hits>record){
      record=hits;
@@ -287,7 +288,7 @@ function strike(f,t,m){
 // Each pulse tests the shape actually drawn. Spins and shockwaves hit both sides.
 function signatureTick(f,m){
  const elapsed=m.t-m.wind;
- const count=[2,3,5,1,2,3,4,4,2,5,4][f.i];
+ const count=[2,3,5,1,2,3,4,10,2,5,4][f.i];
  m.interval=(m.end-m.wind-.12)/Math.max(1,count-1);
  const n=Math.min(count-1,Math.floor(elapsed/m.interval));
  if(n===m.pulse)return;
@@ -314,7 +315,7 @@ function signatureTick(f,m){
      radius<m.reach,
      x>=-10&&x<m.reach&&Math.abs(y-Math.tan(m.angle)*x-bankOffset(n,x/m.reach))<42,
      radius<=m.reach,
-     x>=-12&&x<m.reach&&Math.abs(y-Math.tan(m.angle)*x)<44+x*.26,
+     x>=-12&&x<m.reach&&Math.abs(y-Math.tan(m.angle)*x)<49,
      x>=-22&&x<m.reach&&y>-122&&y<50,
      Math.abs(x)<m.reach&&y>-172&&y<68,
      x>=-12&&x*Math.cos(m.angle)+y*Math.sin(m.angle)<=m.reach&&Math.abs(y*Math.cos(m.angle)-x*Math.sin(m.angle))<33+12*m.charged
@@ -575,7 +576,7 @@ function ultimateTick(f,m){
      Math.abs(x)<r&&y>=-92&&y<55,
      x>=-8&&x<=r&&Math.abs(y-Math.tan(m.aim)*x)<41,
      Math.hypot(x,y)<r,
-     Math.abs(x)<r&&y>=-105&&y<48,
+     x>=-18&&x<r&&y>=-105&&y<48,
      x>=-12&&x<=r&&y>=-125&&y<48,
      Math.abs(x-m.mark)<76&&y>=-220&&y<60,
      Math.hypot(x-m.mark,y)<107

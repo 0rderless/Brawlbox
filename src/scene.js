@@ -364,12 +364,8 @@ function ultimateArt(f,m){
      c.scale(.84,.84);dagger('#9cffca');c.restore()
    }
  }else if(i===7){
-   for(let j=-4;j<=4;j++){
-     const x=j*r/4,h=(n?117:68)*(flash+.24);
-     poly('#ac2614',x-22,45,x-11,27,x-19,11-h*.5,x,39-h,x+12,20,x+21,45);
-     poly('#ffab16',x-12,44,x,42-h*.86,x+16,45);
-     line(white,4,x,42,x,42-h*.53);oval('#ff7732',x+8,9-h,5)
-   }
+   for(let j=-2;j<=2;j++)line(j%2?"#36dfff":white,3,12,j*8,r*.68,j*9,r,n?-105+j*7:j*10);
+   ring(r*.75,n?-55:0,14+flash*18,40,white,4)
  }else if(i===8){
    for(let j=0;j<3;j++){
      const x=27+j*68,y=34-clamp((j*.18-t)*890,0,205);
