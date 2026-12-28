@@ -23,8 +23,13 @@ const heroes=new Image(), motion=new Image(), sky=new Image();
 const bg=document.createElement('canvas');
 
 function resize(){
- W=innerWidth;
- H=innerHeight;
+ const viewport=window.visualViewport;
+ W=Math.round(viewport?.width||innerWidth);
+ H=Math.round(viewport?.height||innerHeight);
+ if(viewport){
+   document.documentElement.style.setProperty('--screen-height',H+'px');
+   document.documentElement.style.setProperty('--screen-width',W+'px')
+ }
  dpr=Math.min(2,devicePixelRatio);
  game.width=bg.width=W*dpr;
  game.height=bg.height=H*dpr;
@@ -46,6 +51,11 @@ function resize(){
  pads=[...maps[map].ledges,[-360,360,0]].sort((a,b)=>a[2]-b[2]);
 }
 window.onresize=resize;
+window.visualViewport?.addEventListener('resize',()=>{
+ if(Math.round(window.visualViewport.height)===H&&Math.round(window.visualViewport.width)===W)return;
+ resize();
+ window.requestAnimationFrame(()=>applyLayout())
+});
 sky.onload=resize;
 sky.src='art/sky.webp';
 maps.forEach((stage,i)=>{

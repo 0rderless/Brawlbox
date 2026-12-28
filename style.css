@@ -249,3 +249,5 @@ button:not(.gold){background-color:#0b2247}
 #mainPlay:after{content:"";display:inline-block;margin-left:.66em;border:.34em solid transparent;border-left:.52em solid #251a37}
 #deskBody .wide button{margin:4px;min-height:38px}
 @media(orientation:portrait){#hub #missions small{display:none}#hub #settings{padding:0 7px}}
+canvas#game,section,#panel{width:var(--screen-width,100%);height:var(--screen-height,100dvh)}
+@media(min-width:768px){#touch{bottom:auto;top:calc(var(--screen-height,100dvh) - 2.7 * var(--u) - max(12px,env(safe-area-inset-bottom)))}}
