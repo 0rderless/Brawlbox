@@ -6,7 +6,7 @@ let document={getElementById:id=>els[id]??=el(),createElement:el,querySelectorAl
 vm.runInNewContext(['data','core','league','art','controls','combat','setup','scene'].map(n=>require('fs').readFileSync('src/'+n+'.js','utf8')).join('\n')+`
 assert.equal($('cards').children.length,13);
 assert.equal($('cards').children[5].children[1],'ONTRO');
-assert(ontro.src.endsWith('ontro.webp?v=6.1-grips'));
+assert(ontro.src.endsWith('ontro.webp?v=6.1-aura'));
 $('cards').children[5].onclick();
 assert.equal(choice,5);assert($('gear').textContent.includes('Dual pistols'));
 function run(n){for(let i=0;i<n&&!paused;i++)step(1/120);render(1)}

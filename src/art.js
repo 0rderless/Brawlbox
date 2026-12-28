@@ -116,7 +116,7 @@ function ready(){
 heroes.onload=motion.onload=ontro.onload=ready;
 heroes.onerror=motion.onerror=ontro.onerror=()=>{$('gear').textContent='Fighter art failed to load. Reload to retry.'};
 for(const img of extraSheets){img.onload=ready;img.onerror=heroes.onerror}
-ontro.src='art/ontro.webp?v=6.1-grips';
+ontro.src='art/ontro.webp?v=6.1-aura';
 heroes.src='art/heroes.webp';
 motion.src='art/motion.webp';
 
@@ -395,6 +395,13 @@ const grips={
  9:[[33,-39],[36,-42],[41,-40],[30,-53],[24,-43],,,[27,-12],[32,-35]]
 };
 const offHand=[[-13,-36],[-20,-39],[-13,-40],[-9,-43],[3,-43],,,[-14,-34],[-10,-58]];
+function cobraGrip(m,near,power){
+ const [x,y]=pairedGrip(m,near,power);
+ const sx=near?-11:18,dx=x-sx,dy=y+52;
+ // Keep the reach in the weapon, even on a charged swing.
+ const limit=Math.min(1,(near?48:39)/Math.max(1,Math.hypot(dx,dy)));
+ return [sx+dx*limit,-52+dy*limit]
+}
 function drawGear(f,row,spin,a,h){
  const {i,move:m}=f;
  const running=row===1||row===4;
@@ -406,10 +413,10 @@ function drawGear(f,row,spin,a,h){
    const beat=age>=m.hookGap?age-m.hookGap:age;
    const power=beat<0?clamp(1+beat/m.wind,0,1)**2:clamp(1-(beat-.04)/.12,0,1);
    const scale=h/100;
-   hands=[...pairedGrip(m,false,power),...pairedGrip(m,true,power)].map(v=>v*scale);
+   hands=[...cobraGrip(m,false,power),...cobraGrip(m,true,power)].map(v=>v*scale);
    c.save();c.scale(scale,scale);c.lineCap='round';
    for(const near of [false,true]){
-     const [gx,gy]=pairedGrip(m,near,power);
+     const [gx,gy]=cobraGrip(m,near,power);
      const sx=near?-11:18,sy=-52;
      for(const [color,width] of [['#150f21',14],['#139056',11],['#54d97a',3]])
        line(color,width,sx,sy,gx,gy)
@@ -638,6 +645,11 @@ function wreckBall(x,y,r,rotation){
 }
 function baton(x,y,angle,length){
  c.save();c.translate(x,y);c.rotate(angle);
+ c.lineCap='round';
+ const pulse=Math.sin(clock*6);
+ line('rgba(20,255,114,.13)',20+2*pulse,0,0,length,0);
+ line('rgba(41,255,143,.28)',14+pulse,0,0,length,0);
+ line('rgba(140,255,184,.78)',10,0,0,length,0);
  line('#0e0a21',8,0,0,length,0);line('#155e49',5,0,0,length,0);line('#7eff93',1,0,-1,length,-1);
  for(const j of [1,length-2])line('#ffc842',2,j,-3,j,3);
  c.restore()
