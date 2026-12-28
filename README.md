@@ -1,6 +1,6 @@
-# Brawlbox 6.0
+# Brawlbox 6.1
 
-A two-thumb platform fighter. All eleven fighters, eight arenas, training, local progression and CPU modes run on a static host. The default multiplayer client uses Firebase Authentication and Realtime Database.
+A two-thumb platform fighter. All eleven fighters, eight arenas, training, local progression and CPU modes run on a static host. The game uses the Brawlbox username service and Firebase Realtime Database.
 
 ## Getting started
 
@@ -45,14 +45,9 @@ Arcade has five escalating matches. Survival carries lives, damage and power acr
 
 Coins, cosmetics, mastery, daily rewards and the last 25 matches are saved per profile. Profiles opened locally stay on the device. Signed-in accounts sync progression after changes. Damage increases knockback after 45%. Only crossing the blast zone costs a stock. Surviving fighters fly back down with temporary protection.
 
-## Firebase setup
+## Online play
 
-The default client on static hosting uses the mingchat-e8a29 project. All game database paths are below /brawlbox6.
-
-1. In Firebase Authentication, enable Email/Password. Players enter a unique username and password. The client maps usernames to internal addresses ending in @players.brawlbox.invalid. These addresses cannot receive password resets. Passwords go only to Firebase Authentication.
-2. Review the existing Realtime Database rules before publishing. Merge the brawlbox6 entry from [firebase/fragment.json](firebase/fragment.json) inside the existing rules object. This file is a fragment. Preserve unrelated paths. If an ancestor grants broad access, scope those grants to the intended other paths first. Parent permissions cannot be revoked by a child rule. The game blocks sign-in when its profile probe can be read without authentication.
-3. Sign in through the profile tile on two devices. Use 1v1 on both for casual play or Play → Ranked to update Elo. For co-op, send and accept a friend request in Friends, invite that friend, then join from their Friends screen. Each team has two players. The opposing bots use Legend difficulty.
-4. The first device simulates the match and publishes snapshots while the second sends input. Keep both games in the foreground. Ranked results and progress are client-reported and suitable for casual play only. Monitor database bandwidth before scaling. Active rooms are temporary. Profiles keep coins, match history, mastery and rating.
+Create a username and a unique game password in Profile. The Brawlbox API verifies login and retains an encrypted save backup. Firebase stores encrypted profiles, friend requests and game traffic under brawlbox61. Public database writes mean room messages, invites and ranks are suitable for casual play only. Sessions expire after seven days.
 
 ## Optional standalone Node server
 
@@ -79,4 +74,4 @@ node tests/server.cjs
 
 The simulation tests use a mock canvas and touch events. The server integration test uses two HTTP clients, an ephemeral loopback listener and an in-memory database.
 
-For the local Firebase test install the development dependencies and run a Realtime Database emulator on 127.0.0.1 port 9000 with the fragment inside the rules object in namespace demo-brawlbox. Run npm run test:cloud. It uses isolated browser contexts with mock identities.
+For the local Firebase test install the development dependencies and run a Realtime Database emulator on 127.0.0.1 port 9000 with the fragment inside the rules object in namespace demo-brawlbox. Run npm run test:cloud. It uses isolated browser contexts with a local account service.

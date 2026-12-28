@@ -46,7 +46,7 @@ const frames=[
  [[0,341,164,167],[170,341,153,167],[324,341,168,167],[493,341,175,167],[669,341,181,167]]
 ];
 const extraSheets=['wave','wave-more','charge','classic-more','ontro-more','zuri'].map(name=>{
- const img=new Image();img.src='art/'+name+'.webp?v=6.0';return img
+ const img=new Image();img.src='art/'+name+'.webp?v=6.1';return img
 });
 function pose(i,row,x,y,h){
  if(i===10){
@@ -123,7 +123,7 @@ function ready(){
 heroes.onload=motion.onload=ontro.onload=ready;
 heroes.onerror=motion.onerror=ontro.onerror=()=>{$('gear').textContent='Fighter art failed to load. Reload to retry.'};
 for(const img of extraSheets){img.onload=ready;img.onerror=heroes.onerror}
-ontro.src='art/ontro.webp?v=6.0';
+ontro.src='art/ontro.webp?v=6.1';
 heroes.src='art/heroes.webp';
 motion.src='art/motion.webp';
 ready();

@@ -1,4 +1,4 @@
-// Run only against a local Realtime Database emulator, with mock Firebase Auth tokens.
+// Run only against a local Realtime Database emulator, with a temporary account database.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const {JSDOM}=require('jsdom'),firebase=require('firebase/compat/app');
 require('firebase/compat/database');
@@ -7,16 +7,18 @@ const databaseURL='https://demo-brawlbox.firebaseio.com';
 async function player(id){
  const dom=new JSDOM(fs.readFileSync('index.html','utf8'),{url:'http://127.0.0.1/',runScripts:'outside-only',pretendToBeVisual:true});
  const win=dom.window,ctx=dom.getInternalVMContext(),run=code=>vm.runInContext(code,ctx);
+ Object.defineProperty(win,'crypto',{value:crypto});
+ Object.assign(win,{fetch:require('./account-api.cjs'),TextEncoder,TextDecoder,AbortSignal});
  const drawing=new Proxy({createLinearGradient:()=>({addColorStop(){}})},{get:(obj,k)=>obj[k]||(()=>{})});
  win.HTMLCanvasElement.prototype.getContext=()=>drawing;
  win.Image=class{width=850;height=510;naturalWidth=850};
  win.requestAnimationFrame=fn=>setTimeout(()=>fn(win.performance.now()),16);
  const app=firebase.initializeApp({projectId:'demo-brawlbox',databaseURL},id);
  const db=app.database();
- db.useEmulator('127.0.0.1',9000,{mockUserToken:{sub:id,email:id+'@players.brawlbox.invalid'}});
- win.rootRef=db.ref('brawlbox6');
+ db.useEmulator('127.0.0.1',9000);
+ win.rootRef=db.ref('brawlbox61');
  for(const script of win.document.querySelectorAll('script[src]'))run(fs.readFileSync(script.getAttribute('src').split('?')[0],'utf8'));
- await run("cloudRoot=rootRef;attachPlayer({uid:'"+id+"',email:'"+id+"@players.brawlbox.invalid'})");
+ await run("cloudRoot=rootRef;openAccount('"+id+"','test-long-password',true)");
  const wait=async cond=>{
    for(let j=0;j<100;j++){if(run(cond))return;await sleep(50)}
    throw Error(cond+' timed out '+run("desk.textContent"))
@@ -28,8 +30,19 @@ async function player(id){
 }
 (async()=>{
  const a=await player('ava'),b=await player('ben');
- await assert.rejects(b.db.ref('brawlbox6/profiles/ava').get());
- console.log('Separate profiles and private reads passed');
+ await assert.rejects(b.run("openAccount('ava','wrong-password',false)"),/Check username/);
+ await assert.rejects(b.run("openAccount('ava','another-password',true)"),/taken/);
+ await a.run("profile.coins=53;saveAccount()");
+ const key=a.run('account');
+ const record=(await b.db.ref('brawlbox61/profiles/'+key).get()).val();
+ assert.match(record,/^[0-9a-f]{24}\.[0-9a-f]+$/);
+ const restored=await player('reader');
+ await restored.run("endSession()");await restored.run("openAccount('ava','test-long-password',false)");
+ assert.equal(restored.run('profile.coins'),53);
+ const old=restored.run('sessionToken');
+ await restored.run('endSession()');
+ await assert.rejects(restored.run("service('resume',{token:'"+old+"'})"),/expired/);
+ console.log('Wrong password, duplicate username, encrypted saves, second device and logout passed');
  for(const x of [a,b])x.run("$('quick').click()");
  for(const x of [a,b])await x.wait('connected&&clock>0');
  const guest=a.run('localSlot')?a:b,host=guest===a?b:a;

@@ -2,18 +2,98 @@
 // The optional self-hosted server remains available at ?server=node.
 const firebaseConfig={
  apiKey:'AIzaSyCf1_uelYRFLSW8e652hHBppFUwmegkJE0',
- authDomain:'mingchat-e8a29.firebaseapp.com',
  databaseURL:'https://mingchat-e8a29-default-rtdb.firebaseio.com',
  projectId:'mingchat-e8a29',storageBucket:'mingchat-e8a29.appspot.com',
  messagingSenderId:'570070920841',appId:'1:570070920841:web:fa45f0f67b6fb33598e058'
 };
 const cloudEnabled=new URLSearchParams(location.search).get('server')!=='node';
-let cloudInit,authAPI,cloudRoot,me='',match=null,cloudFinish=()=>{};
-const gamePath='brawlbox6';
+let cloudInit,cloudRoot,me='',match=null,cloudFinish=()=>{};
+const gamePath='brawlbox61';
 const ref=path=>cloudRoot.child(path);
+// Passwords are processed on this device. Only the account service receives
+// the password-equivalent proof and session token, never the realtime lobby.
+const accountURL='https://brawlbox-login-0rderless.team-8562.chatgpt.site/v1';
+const tokenKey='brawlbox61:session';
+let sessionToken='',profileKey=null,saveChain=Promise.resolve();
+const utf8=new TextEncoder();
+function toHex(bytes){return Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,'0')).join('')}
+function unhex(s){
+ if(!/^(?:[0-9a-f]{2})+$/.test(s))throw Error('Invalid account data');
+ return Uint8Array.from(s.match(/../g),x=>parseInt(x,16))
+}
+async function service(op,fields={}){
+ const res=await fetch(accountURL,{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',
+   headers:{'Content-Type':'application/json'},body:JSON.stringify({op,...fields}),signal:AbortSignal.timeout(15000)});
+ const data=await res.json();
+ if(!res.ok||data.error){
+   if(res.status===401&&fields.token===sessionToken)localStorage.removeItem(tokenKey);
+   throw Error(data.error||'Account server unavailable')
+ }
+ return data
+}
+async function openAccount(name,password,create){
+ const key=await crypto.subtle.importKey('raw',utf8.encode(password),'PBKDF2',false,['deriveBits']);
+ const proof=toHex(await crypto.subtle.deriveBits({
+   name:'PBKDF2',hash:'SHA-256',iterations:600000,salt:utf8.encode('brawlbox/v1/player/'+name)
+ },key,256));
+ const data=await service(create?'create':'login',{name,proof});
+ await useAccount(data,data.token)
+}
+async function useAccount(data,token){
+ if(!validName(data.name)||!/^[0-9a-f]{64}$/.test(data.id))throw Error('Invalid account');
+ const key=await crypto.subtle.importKey('raw',unhex(data.vault),'AES-GCM',false,['encrypt','decrypt']);
+ // Use the server's latest authenticated copy to recover from missing or replaced Firebase data.
+ let saved=null;
+ if(data.saved){
+   let record=data.saved;
+   try{
+     const copy=(await ref('profiles/'+data.id).get()).val();
+     if(copy===data.saved)record=copy
+   }catch{}
+   const [nonce,body]=record.split('.');
+   const clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:unhex(nonce),additionalData:utf8.encode(data.id)},key,unhex(body));
+   saved=JSON.parse(new TextDecoder().decode(clear))
+ }
+ me=data.name;account=data.id;profileKey=key;sessionToken=token;profileName='@'+me;
+ localStorage.setItem(tokenKey,token);
+ loadProfile();elo=1000;
+ if(saved){profile={...profile,...saved.profile};elo=saved.elo;daily()}
+ else await saveAccount();
+ roster.forEach((_,i)=>portrait(i));refreshHub()
+}
+function saveAccount(){
+ const token=sessionToken,key=profileKey,id=account;
+ const payload=utf8.encode(JSON.stringify({profile,elo}));
+ saveChain=saveChain.then(async()=>{
+   if(!id||!key)return;
+   const iv=crypto.getRandomValues(new Uint8Array(12));
+   const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:utf8.encode(id)},key,payload);
+   const saved=toHex(iv)+'.'+toHex(encrypted);
+   await service('save',{token,saved});
+   await ref('profiles/'+id).set(saved)
+ }).catch(()=>announce('Cloud save unavailable · saved locally'));
+ return saveChain
+}
+async function restoreSession(){
+ const token=localStorage.getItem(tokenKey);
+ if(!token)return;
+ await loadFirebase();
+ const data=await service('resume',{token});
+ if(!mode&&!account&&localStorage.getItem(tokenKey)===token){
+   await useAccount(data,token);
+   if(!$('desk').hidden&&$('deskTitle').textContent==='Profile')accountDesk()
+ }
+}
+async function endSession(){
+ const token=sessionToken;
+ localStorage.removeItem(tokenKey);sessionToken='';profileKey=null;
+ await saveChain;
+ await service('logout',{token}).catch(()=>{})
+}
 function loadFirebase(){
+ if(cloudRoot)return Promise.resolve();
  if(!cloudInit)cloudInit=(async()=>{
-   for(const name of ['app','auth','database']){
+   for(const name of ['app','database']){
      if(window.firebase?.[name])continue;
      await new Promise((resolve,reject)=>{
        const script=document.createElement('script');
@@ -23,34 +103,12 @@ function loadFirebase(){
      })
    }
    const app=firebase.initializeApp(firebaseConfig,'brawlbox');
-   authAPI=app.auth();cloudRoot=app.database().ref(gamePath);
-   await new Promise((resolve,reject)=>{const off=authAPI.onAuthStateChanged(()=>{off();resolve()},reject)});
+   cloudRoot=app.database().ref(gamePath);
  })().catch(e=>{cloudInit=null;throw e});
  return cloudInit
 }
-async function checkAccess(){
- // Do not create profiles when public reads override the private game rules.
- const probe=await fetch(firebaseConfig.databaseURL+'/'+gamePath+'/profiles/safetyCheck.json',{cache:'no-store'});
- if(probe.status!==401&&probe.status!==403)throw Error('Online setup pending. Private Firebase rules are required.')
-}
 const validName=v=>typeof v==='string'&&/^[a-z0-9_]{3,18}$/.test(v);
-function message(e){
- if(/CONFIGURATION_NOT_FOUND|configuration-not-found|operation-not-allowed/i.test(e.message))return 'Enable Email/Password in Firebase Authentication.';
- return e.message||'Could not connect'
-}
-async function attachPlayer(u){
- const name=u.email.split('@')[0];
- if(!validName(name))throw Error('Invalid player name');
- const handle=ref('names/'+name);
- const existing=(await handle.get()).val();
- if(!existing)await handle.set(u.uid);
- else if(existing!==u.uid)throw Error('That name is taken');
- const record=(await ref('profiles/'+u.uid).get()).val();
- localStorage.bbCloud='yes';me=name;profileName='@'+name;account=u.uid;loadProfile();elo=1000;
- if(record){profile={...profile,...JSON.parse(record.stats)};elo=record.elo;daily()}
- else await syncProgress();
- roster.forEach((_,i)=>portrait(i));refreshHub()
-}
+function message(e){return e.message||'Could not connect'}
 const cleanups=[];
 function listen(r,fn){
  const handler=s=>fn(s.val());
@@ -89,16 +147,15 @@ function cloudLobby(kind){
  if(!account){
    const name=fieldCloud('Username'),pass=fieldCloud('Password');
    name.autocomplete='username';pass.type='password';pass.autocomplete='current-password';
-   const status=noteCloud('3–18 letters, digits or underscores · 8+ character password');
+   const status=noteCloud('3–18 letters, digits or underscores. Use a unique game password of 10+ characters.');
    async function logon(create){
      const id=name.value.trim().toLowerCase();
-     if(!validName(id)||pass.value.length<8)throw Error('Check username and password length');
+     if(!validName(id)||pass.value.length<10||pass.value.length>128)throw Error('Check username and password length');
      status.textContent='Connecting…';
      try{
-       await loadFirebase();await checkAccess();
-       const email=id+'@players.brawlbox.invalid';
-       const user=await authAPI[create?'createUserWithEmailAndPassword':'signInWithEmailAndPassword'](email,pass.value);
-       pass.value='';await attachPlayer(user.user);cloudLobby(kind)
+       await loadFirebase();
+       await openAccount(id,pass.value,create);
+       pass.value='';cloudLobby(kind)
      }catch(e){status.textContent=message(e)}
    }
    optionCloud('Sign in',()=>logon(false));optionCloud('Create account',()=>logon(true));
@@ -111,7 +168,7 @@ function cloudLobby(kind){
    noteCloud('@'+me+' · '+division(elo)+' · '+elo+' Elo');
    optionCloud('Friends',()=>cloudLobby('friends'));
    optionCloud('Sign out',async()=>{
-     await authAPI.signOut();localStorage.bbCloud='no';account=me='';profileName=localStorage.bbPlayer||'Guest';elo=1000;
+     await endSession();account=me='';profileName=localStorage.bbPlayer||'Guest';elo=1000;
      loadProfile();roster.forEach((_,i)=>portrait(i));hub()
    })
  }else if(kind==='quick'||kind==='ranked'){
@@ -126,7 +183,7 @@ function social(kind){
  const input=fieldCloud('Friend username');
  optionCloud('Add friend',async()=>{
    const id=input.value.trim().toLowerCase();
-   if(!validName(id)||id===me||!(await ref('names/'+id).get()).exists())throw Error('Choose another registered player');
+   if(!validName(id)||id===me||!(await service('lookup',{token:sessionToken,name:id})).player)throw Error('Choose another registered player');
    await ref('inbox/'+id+'/'+me).set(true);noteCloud('Request sent to @'+id)
  });
  noteCloud(kind==='coop'?'Invite a friend to fight two Legend bots.':'Accept a request to become friends. Open this screen to receive invitations.');
@@ -145,7 +202,7 @@ function social(kind){
        btn('Decline',()=>ref('inbox/'+me+'/'+id).remove())
      }else{
        const invite=invites.child(id).val();
-       if(invite)btn('Join @'+id+' · Co-op',async()=>{await ref('invites/'+me+'/'+id).remove();await joinCloud(invite,'coop')});
+       if(typeof invite==="string"&&/^[A-F0-9]{12}$/.test(invite))btn('Join @'+id+' · Co-op',async()=>{await ref('invites/'+me+'/'+id).remove();await joinCloud(invite,'coop')});
        btn('Invite @'+id+' · Co-op',()=>hostCloud('coop',id));
        btn('Remove @'+id,()=>cloudRoot.update({['inbox/'+me+'/'+id]:null,['inbox/'+id+'/'+me]:null,['invites/'+me+'/'+id]:null}))
      }
@@ -205,7 +262,7 @@ function waitCloud(code,kind,friend){
  noteCloud(friend?'Waiting for @'+friend:kind==='online'?'Room code · '+code:'Searching for another player…');
  optionCloud('Cancel',()=>{disconnect();hub()});
  listen(room.child('guest'),guest=>{
-   if(!guest||connected)return;
+   if(!guest||connected||!validName(guest.name)||!Number.isInteger(guest.id)||!roster[guest.id]||friend&&guest.name!==friend)return;
    room.get().then(s=>{if(match?.room===room)beginCloud(room,s.val(),0)}).catch(cloudError)
  })
 }
@@ -213,7 +270,7 @@ async function joinCloud(code,kind){
  if(!/^[A-F0-9]{12}$/.test(code))throw Error('Invalid code');
  const room=ref('rooms/'+code),gen=generation;
  const data=(await room.get()).val();
- if(!data||data.kind!==kind||data.host.uid===account||data.guest)throw Error('Room unavailable');
+ if(!data||!data.host||kind==="coop"&&data.friend!==me||data.kind!==kind||data.host.uid===account||data.guest)throw Error('Room unavailable');
  const join=await room.child('guest').transaction(old=>old?undefined:ticket(),undefined,false);
  if(!join.committed)throw Error('Room full');
  if(gen!==generation){await room.child('left').set(true);return}
@@ -222,7 +279,7 @@ async function joinCloud(code,kind){
 function beginCloud(room,data,slot){
  cleanCloud();const gen=generation;
  const {kind,host,guest,arena}=data,coop=kind==='coop';
- if(!maps[arena]||![host,guest].every(u=>validName(u.name)&&Number.isInteger(u.id)&&roster[u.id]))throw Error('Invalid lobby');
+ if(!Number.isInteger(arena)||!maps[arena]||![host,guest].every(u=>validName(u.name)&&Number.isInteger(u.id)&&roster[u.id]))throw Error('Invalid lobby');
  match={room,host:!slot,kind,active:true};selectedMode=kind;
  $('desk').hidden=true;map=arena;resize();start(kind);
  localSlot=slot;connected=true;window.bbHosting=!slot;
@@ -279,7 +336,7 @@ function beginCloud(room,data,slot){
      if(!raw)return;
      try{
        const d=JSON.parse(raw);heard=Date.now();
-       if(!Array.isArray(d.units)||d.units.length!==(coop?4:2)||d.units.some(u=>!Number.isInteger(u.i)||!roster[u.i]||!Number.isInteger(u.lives)||!Number.isFinite(u.percent)||!Number.isFinite(u.x)||!Number.isFinite(u.y)))throw Error();
+       if(!Array.isArray(d.fx)||!Number.isFinite(d.clock)||!Number.isFinite(d.pan)||!Number.isFinite(d.shake)||!Array.isArray(d.units)||d.units.length!==(coop?4:2)||d.units.some(u=>!Number.isInteger(u.i)||!roster[u.i]||!Number.isInteger(u.lives)||!Number.isFinite(u.percent)||!Number.isFinite(u.x)||!Number.isFinite(u.y)))throw Error();
        const old=p;units=d.units;p=units[1];b=units[0];
        p.hold=old.hold;p.charge=old.charge;p.skin=profile.skins[p.i];p.trim=profile.trims[p.i];
        clock=d.clock;intro=d.intro;pan=d.pan;shake=d.shake;fx=d.fx.filter(q=>!q.ko||Number.isInteger(q.i)&&roster[q.i]);
@@ -304,7 +361,7 @@ function beginCloud(room,data,slot){
 }
 if(cloudEnabled){
  lobby=cloudLobby;
- syncProgress=()=>ref('profiles/'+account).set({stats:JSON.stringify(profile),elo}).catch(()=>announce('Progress saved locally'));
+ syncProgress=saveAccount;
  disconnect=()=>{
    const old=match;
    if(old?.active&&!over){
@@ -320,7 +377,5 @@ if(cloudEnabled){
    }
  };
  $('deskBack').onclick=()=>{disconnect();hub()};
- if(localStorage.bbCloud==='yes')loadFirebase().then(async()=>{
-   if(authAPI.currentUser){await checkAccess();if(!mode)await attachPlayer(authAPI.currentUser)}
- }).catch(()=>{})
+ restoreSession().catch(()=>{})
 }
