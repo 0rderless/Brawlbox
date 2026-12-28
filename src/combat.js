@@ -250,6 +250,7 @@ function strike(f,t,m){
  let v=m.strong?320+wear*4.45:105+Math.min(190,wear)*1.32;
  if(m.chain===3&&!m.special)v*=.8;
  t.vx=f.face*v*Math.cos(m.angle*.64);
+ if(f.i===5&&m.gun)t.vx*=m.strong?.65:.48;
  if(sweep)t.vx=-Math.sign(t.x-f.x)*Math.min(230,v*.5);
  if(quake)t.vx=Math.sign(t.x-f.x)*v*.55;
  t.vy=m.strong?-v*.65:Math.min(-110,Math.sin(m.angle)*v-110);

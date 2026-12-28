@@ -6,9 +6,14 @@ let document={getElementById:id=>els[id]??=el(),createElement:el,querySelectorAl
 vm.runInNewContext(['data','core','league','art','controls','combat','setup','scene'].map(n=>require('fs').readFileSync('src/'+n+'.js','utf8')).join('\n')+`
 assert.equal($('cards').children.length,13);
 assert.equal($('cards').children[5].children[1],'ONTRO');
-assert(ontro.src.endsWith('ontro.webp?v=6.1-aura'));
+assert(ontro.src.endsWith('ontro.webp?v=6.1-recoil'));
 $('cards').children[5].onclick();
 assert.equal(choice,5);assert($('gear').textContent.includes('Dual pistols'));
+for(const strong of [false,true])for(const face of [-1,1]){
+ start('train');p.face=face;b.x=p.x+face*90;b.y=p.y;b.inv=0;b.percent=0;
+ strike(p,b,{angle:0,reach:160,gun:true,strong,power:10});
+ assert.equal(b.percent,10);assert.equal(b.vx,face*(strong?320*.65:105*.48))
+}
 function run(n){for(let i=0;i<n&&!paused;i++)step(1/120);render(1)}
 for(choice=0;choice<roster.length;choice++){
  for(let j=0;j<8;j++){

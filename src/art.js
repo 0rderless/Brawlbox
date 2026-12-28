@@ -116,7 +116,7 @@ function ready(){
 heroes.onload=motion.onload=ontro.onload=ready;
 heroes.onerror=motion.onerror=ontro.onerror=()=>{$('gear').textContent='Fighter art failed to load. Reload to retry.'};
 for(const img of extraSheets){img.onload=ready;img.onerror=heroes.onerror}
-ontro.src='art/ontro.webp?v=6.1-aura';
+ontro.src='art/ontro.webp?v=6.1-recoil';
 heroes.src='art/heroes.webp';
 motion.src='art/motion.webp';
 
