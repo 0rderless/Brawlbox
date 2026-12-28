@@ -97,11 +97,8 @@ function portrait(i){
  oval('#08163388',165,268,114,12);
  if(typeof profile!=='undefined'&&profile.skins[i])c.filter='hue-rotate('+profile.skins[i]+'deg) saturate(1.3)';
  pose(i,0,155,276,268);
- if(i===6||i===8){
-   c.save();c.translate(i===6?239:219,i===6?173:171);c.rotate(-1.08);c.scale(1.75,1.75);c.translate(-19,30);weapon(i,roster[i][1]);c.restore();
-   if(i===6){c.save();c.translate(120,179);c.rotate(-2.08);c.scale(1.8,1.8);dagger(roster[i][1]);c.restore()}
- }
  c.filter='none';
+ portraitGear(i,155,276,268,profile.trims[i]||roster[i][1]);
  c=ctx;
 }
 roster.forEach(([name,a],i)=>{
@@ -126,7 +123,7 @@ for(const img of extraSheets){img.onload=ready;img.onerror=heroes.onerror}
 ontro.src='art/ontro.webp?v=6.1';
 heroes.src='art/heroes.webp';
 motion.src='art/motion.webp';
-ready();
+
 
 function stage(){
  for(const [l,r,y] of pads){
@@ -295,7 +292,7 @@ function drawGear(f,row,spin,a,h){
  const state=m?weaponPath(i,m,m.t,rest):{angle:rest,dx:0,dy:0};
  const scale=i===4?.8:.92;
  if(m&&!spin&&m.t>=m.wind*.6&&m.t<m.wind+.19){
-   const reach=[76,90,116,68,48,0,55,0,98,100][i]*scale;
+   const reach=[82,90,116,68,38,0,61,0,101,100][i]*scale;
    const offset=i===8?-.33:i===1?.22:0;
    const point=(time,length)=>{
      const pose=weaponPath(i,m,time,rest);
@@ -313,18 +310,65 @@ function drawGear(f,row,spin,a,h){
    }
    c.restore()
  }
- if(i===6){
-   c.save();c.translate(...offHand[row]);
-   c.rotate(spin?Math.PI:-2.28-(state.angle-rest)*.72);dagger(a);c.restore()
+ if(i===6)grasp(i,...offHand[row],spin?Math.PI:-2.28-(state.angle-rest)*.72,a,.87,true);
+ grasp(i,x,y,spin?0:state.angle,a,i===3?1.09:scale)
+}
+// One wrist joint drives the palm, weapon shaft and curled fingers together.
+// Paint their overlapping surfaces in depth order instead of masking a closed fist.
+function grasp(i,x,y,angle,a,scale=1,back=false){
+ const [leather,mid,light]={
+   0:['#713523','#d5844b','#ffcc87'],1:['#572d79','#9355c9','#d799ff'],
+   2:['#075454','#12978b','#59ead1'],3:['#873e25','#dc8448','#ffd190'],
+   4:['#343e7f','#829ddc','#effaff'],6:['#542044','#a45281','#efa5a0'],
+   8:['#773525','#d17840','#ffbe72'],9:['#231b32','#4c4252','#918599']
+ }[i];
+ c.save();c.translate(x,y);c.rotate(angle);c.scale(scale,back?-scale:scale);
+ c.lineCap='round';c.lineJoin='round';
+ const edge='#160e24';
+ oval(edge,0,0,9.1,8.8);oval(leather,0,0,7.9,7.6);
+ // The claws are strapped across Lux's knuckles, with a leather wrist cuff.
+ if(i===4){
+   for(const dy of [-6,0,6]){
+     poly(edge,2,dy-3.7,38,dy*1.6-2,30,dy*1.6+2,3,dy+4);
+     poly('#ebfcff',5,dy-2,34,dy*1.6-1,6,dy+2);
+     poly(a,6,dy,32,dy*1.6-1,6,dy+2)
+   }
+   line(edge,6,6,-7,6,7);line('#ffc651',3,6,-7,6,7)
+ }else{
+   // Extend short hilts through the palm and leave the pommel exposed.
+   if([0,6,8].includes(i)){
+     line(edge,8,-16,0,13,0);line('#85412c',5,-16,0,13,0);
+     for(let j=-13;j<12;j+=4)line('#f7ae4c',1.5,j,-2,j+2,2);
+     oval(edge,-16,0,4.7);oval('#ffbe4b',-16,0,3.2);oval('#fff3a5',-17,-1,1.4)
+   }
+   c.save();
+   if(i===0||i===6)c.translate(6,0);
+   if(i===8)c.translate(3,0);
+   c.translate(-19,30);weapon(i,a);c.restore()
  }
- c.save();c.translate(x,y);c.rotate(spin?0:state.angle);c.scale(scale,.92);
- c.translate(-19,30);weapon(i,a);
- c.restore();
- // Restore the sprite's actual gloved fingers over the grip.
- c.save();c.shadowBlur=0;c.beginPath();c.arc(x,y,i===3?8:5.5,0,tau);
- if(i===6){const [u,v]=offHand[row];c.moveTo(u+6,v);c.arc(u,v,6,0,tau)}
- c.clip();if(f.skin)c.filter='hue-rotate('+f.skin+'deg) saturate(1.3)';
- pose(i,row,0,0,h);c.restore()
+ // Knuckles curl perpendicular to the handle. The thumb locks across them.
+ c.shadowBlur=0;
+ for(let j=0;j<4;j++){
+   const k=-5.6+j*3.65,tip=j===0?2:3.6;
+   line(edge,5.6,k,-4,k+.6,tip);
+   line(leather,3.9,k,-4,k+.6,tip);
+   line(mid,3.45,k,-4,k+.5,tip-1.5);
+   line(light,1.7,k-.35,-3.7,k+.9,-3.8)
+ }
+ line(edge,6.7,6.4,3.7,4.6,5.3,-.8,4);
+ line(leather,4.7,6.4,3.7,4.6,5.3,-.8,4);
+ line(mid,3.4,6.2,3.2,4.3,4.8,-.8,3.6);
+ line(light,1.4,4.1,3.7,.2,2.9);
+ c.restore()
+}
+function portraitGear(i,x,y,h,a){
+ if(!grips[i])return;
+ const k=h/fighterHeight[i];
+ const [gx,gy]=grips[i][0];
+ c.save();c.translate(x,y);c.scale(k,k);
+ if(i===6)grasp(i,...offHand[0],-2.24,a,.74,true);
+ grasp(i,gx,gy,i===8?-1.06:-1.23,a,[1,2,9].includes(i)?.56:i===3?.73:.69);
+ c.restore()
 }
 function island(l,r,small,accent){
  const dark=['','','','#24134e','#254e83','#451832','#06436a','#153934'][map];
@@ -357,3 +401,5 @@ function island(l,r,small,accent){
  box(accent,l-3,-3,r-l+6,7);
  box('#ffffffca',l,-3,r-l,2);
 }
+
+ready();
