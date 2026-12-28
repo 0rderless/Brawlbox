@@ -237,6 +237,64 @@ function luxRun(phase,h){
  c.restore()
 }
 
+// The wrist, forearm and three cutting edges share a shoulder pivot.
+// Angles are local to Lux's facing. Each stroke crosses the target at wind.
+function luxStroke(m,time){
+ const dt=time-m.wind;
+ const rise=m.vertical?m.vertical<0:m.chain===2||m.angle<-.65;
+ const dir=rise?-1:1,heavy=m.strong&&!m.vertical;
+ const span=heavy?1.38:m.chain===2?1.03:.86;
+ const prep=Math.min(m.wind,.11),follow=heavy?.104:.072;
+ const aim=clamp(m.angle,-1.26,1.26);
+ const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+ const load=ease((dt+prep)/(prep*.45));
+ const sweep=dt<0?-(1-Math.pow(clamp((dt+prep*.65)/(prep*.65),0,1),1.45)):1-Math.pow(1-clamp(dt/follow,0,1),2.3);
+ const recover=ease((dt-follow)/(m.end-m.wind-follow));
+ const arc=aim+dir*span*sweep;
+ const turn=clamp(arc,-1.64,1.37);
+ const effort=load*(1-recover);
+ const drive=effort*((heavy?9:6)*Math.cos(sweep*1.65)-3*Math.max(0,-sweep));
+ return {angle:-.46+(turn+.46)*effort,drive,follow,prep}
+}
+function luxAttack(f,color){
+ if(!heroes.naturalWidth)return;
+ const m=f.move,k=96/320;
+ const {angle,drive,follow,prep}=luxStroke(m,m.t);
+ const x=15+drive,y=-45;
+ c.save();
+ // Keep the boots planted as the chest leans over the lead leg.
+ c.transform(1,0,-drive/45,1,0,0);
+ c.beginPath();c.moveTo(-50,-96);c.lineTo(50,-96);c.lineTo(50,-51);
+ c.lineTo(35,-51);c.lineTo(30,-48.7);c.lineTo(26,-45);c.lineTo(16,-45);c.lineTo(13,-33);
+ c.lineTo(50,-30);c.lineTo(50,0);c.lineTo(-50,0);c.closePath();c.clip();
+ c.drawImage(heroes,1295,650,324,320,-49,-92,324*k,320*k);
+ c.restore();
+ oval(ink,x,y,5.7);oval("#244889",x,y,4.6);
+ c.save();c.translate(x,y);c.rotate(angle);
+ // Reuse the original painted sleeve and fist, trimmed below the muzzle.
+ c.beginPath();c.moveTo(-3,0);c.lineTo(9,-3);c.lineTo(15,-5);c.lineTo(32,-10);
+ c.lineTo(35,12);c.lineTo(-3,7);c.closePath();c.clip();
+ c.drawImage(heroes,1295,650,324,320,-64,-47,324*k,320*k);
+ c.restore();
+ const since=m.t-m.wind;
+ if(since>=-prep*.52&&since<follow+.072){
+   c.save();
+   for(let j=0;j<9;j++){
+     const time=Math.min(m.t,m.wind+follow)-j*.008;
+     if(time-.008<m.wind-prep*.52)break;
+     const before=luxStroke(m,time-.008),after=luxStroke(m,time);
+     const tip=(s,d)=>[15+s.drive+(55+d)*Math.cos(s.angle),y+(55+d)*Math.sin(s.angle)];
+     c.globalAlpha=(1-j/9)*clamp((follow+.072-since)/.072,0,1);
+     for(const d of [-10,-5,0]){
+       const a=tip(before,d),b=tip(after,d);
+       line(color,m.strong?5:3,...a,...b);line('#eaffff',1.4,...a,...b)
+     }
+   }
+   c.restore()
+ }
+ grasp(4,x+25*Math.cos(angle),y+25*Math.sin(angle),angle,color,.82)
+}
+
 function fighter(f){
  const {i,x,y,face,vx,move:m}=f;
  const a=roster[i][1];
@@ -247,6 +305,10 @@ function fighter(f){
    for(let dx of [-8,8])box('#ffdb76',dx-2,-65,4,4);
    for(let j=4;j;j--)oval([0,'#e63737','#fff4dc','#ea4348',ink][j],0,-30,j*5);
    box(ink,-21,-8,42,8);c.restore();return
+ }
+ if(i===4&&m&&!m.signature&&!m.ultimate&&!f.toss&&!f.stun){
+   if(f.skin)c.filter='hue-rotate('+f.skin+'deg) saturate(1.3)';
+   luxAttack(f,f.trim||a);c.restore();return
  }
  const run=Math.abs(vx)>92,phase=(clock*4)%1;
  const breathing=(m?.signature&&i===2||m?.ultimate&&i===2)&&m.t>=m.wind;
