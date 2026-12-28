@@ -206,12 +206,12 @@ function fighter(f){
    for(let j=4;j;j--)oval([0,'#e63737','#fff4dc','#ea4348',ink][j],0,-30,j*5);
    box(ink,-21,-8,42,8);c.restore();return
  }
- const run=Math.abs(vx)>92,phase=(clock*7)%1;
+ const run=Math.abs(vx)>92,phase=(clock*4)%1;
  const breathing=(m?.signature&&[2,7].includes(i)||m?.ultimate&&i===2)&&m.t>=m.wind;
  const volley=(m?.signature||m?.ultimate)&&i===5&&m.t>=m.wind;
  const active=breathing||volley||m&&m.t>=m.wind&&m.t<m.wind+.15;
  const row=breathing?2:f.entrance>.64?6:f.entrance>.35?8:f.victory?6:f.stun?5:active?2:f.charge||m&&m.t<m.wind?8:f.landing>0?7:!f.ground?3:f.dash?1:run?(phase<.5?1:4):0;
- const bob=run&&f.ground?-Math.abs(Math.sin(phase*Math.PI))*6:0;
+ const bob=run&&f.ground&&!m?-.65*(1-Math.cos(phase*tau)):0;
  const size=fighterHeight[i];
  c.translate(0,bob);
  if(f.dash)c.globalAlpha=.64;

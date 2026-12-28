@@ -1,6 +1,6 @@
 // Keep the game available after a successful online load.
 const prefix='brawlbox-skyfall-'+self.registration.scope;
-const cacheName=prefix+'-v6.1-hands2';
+const cacheName=prefix+'-v6.1-stride';
 const assets=['./','./index.html','./style.css','./app.webmanifest',
   './art/classic-more.webp','./art/ontro-more.webp','./art/wave.webp','./art/wave-more.webp','./art/charge.webp','./art/zuri.webp',
   './src/data.js','./src/league.js','./src/online.js','./src/hub.js','./src/cloud.js','./src/update.js','./src/core.js','./src/controls.js','./src/art.js','./src/combat.js','./src/scene.js','./src/setup.js',
