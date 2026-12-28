@@ -196,6 +196,47 @@ function stage(){
 }
 
 const fighterHeight=[97,98,95,101,96,102,99,101,97,102,100];
+// Lux's run uses one registered torso and separate thigh, shin and boot pivots.
+// The contact phase travels backwards at ground speed (144 world units per cycle).
+function luxRun(phase,h){
+ if(!heroes.naturalWidth)return;
+ const scale=h/300;
+ c.save();c.scale(scale,scale);c.translate(-165,-311);
+ function part(points){
+   c.save();c.beginPath();
+   for(let i=0;i<points.length;i+=2)c.lineTo(points[i],points[i+1]);
+   c.closePath();c.clip();
+   c.drawImage(heroes,1295,325,324,321,0,0,324,321);c.restore()
+ }
+ function leg(t,back){
+   const hip=back?154:174;
+   const keys=[[0,57,68,-.17],[.15,-10.5,74,0],[.30,-78,59,.42],[.44,-98,32,.94],[.60,-61,4,1.15],[.75,8,16,.54],[.89,69,46,-.2],[1,57,68,-.17]];
+   let j=1;while(t>keys[j][0])j++;
+   const a=keys[j-1],b=keys[j],u=(t-a[0])/(b[0]-a[0]);
+   const mix=k=>a[k]+(b[k]-a[k])*u;
+   const dx=mix(1),dy=mix(2),len=Math.min(99,Math.hypot(dx,dy));
+   const angle=Math.atan2(dy,dx)-Math.acos(clamp((len*len+60*60-40*40)/(120*len),-1,1));
+   const kx=hip+60*Math.cos(angle),ky=213+60*Math.sin(angle);
+   const shin=Math.atan2(213+dy-ky,hip+dx-kx);
+   c.save();c.strokeStyle="#111534";c.lineCap="round";c.lineWidth=29;
+   c.beginPath();c.moveTo(hip,213);c.lineTo(kx,ky);c.lineTo(hip+dx,213+dy);c.stroke();
+   c.strokeStyle=back?"#202653":"#304476";c.lineWidth=23;c.stroke();c.restore();
+   c.save();c.translate(hip,213);c.rotate(angle-.39);c.translate(-173,-214);
+   part([151,237,169,219,190,207,210,210,234,221,240,237,222,252,196,246,160,244]);
+   c.restore();
+   c.save();c.translate(kx,ky);c.rotate(shin-.94);c.translate(-226,-236);
+   part([206,246,233,222,254,225,259,254,269,266,232,293,204,272]);
+   c.restore();
+   c.save();c.translate(hip+dx,213+dy);c.rotate(mix(3)+.45);c.translate(-247,-274);
+   part([225,283,253,257,270,254,312,253,311,312,228,313]);
+   c.restore()
+ }
+ leg((phase+.5)%1,true);
+ leg(phase,false);
+ part([0,0,324,0,324,223,245,223,210,206,191,206,159,236,135,216,119,222,68,230,40,229,0,258]);
+ c.restore()
+}
+
 function fighter(f){
  const {i,x,y,face,vx,move:m}=f;
  const a=roster[i][1];
@@ -212,7 +253,8 @@ function fighter(f){
  const volley=(m?.signature||m?.ultimate)&&i===5&&m.t>=m.wind;
  const active=m?.orb&&m.followed&&m.t<m.followAt+.13||m?.pair&&m.t>=m.wind||breathing||volley||m&&m.t>=m.wind&&m.t<m.wind+.15;
  const row=breathing?2:f.entrance>.64?6:f.entrance>.35?8:f.victory?6:f.stun?5:active?2:f.charge||m&&m.t<m.wind?8:f.landing>0?7:!f.ground?3:f.dash?1:run?(phase<.5?1:4):0;
- const bob=run&&f.ground&&!m?-.65*(1-Math.cos(phase*tau)):0;
+ const striding=i===4&&run&&f.ground&&!f.dash&&!m&&(row===1||row===4);
+ const bob=striding?-0.64*(1-Math.cos((f.stride||0)*tau*2)):run&&f.ground&&!m?-.65*(1-Math.cos(phase*tau)):0;
  const size=fighterHeight[i];
  c.translate(0,bob);
  if(f.dash)c.globalAlpha=.64;
@@ -236,7 +278,7 @@ function fighter(f){
  }
  if(f.skin)c.filter='hue-rotate('+f.skin+'deg) saturate(1.3)';
  const height=size*(row===7?.82:1)+(row===0?Math.sin(clock*4)*1.25:0);
- if(i===7)metalMan(row,0,0,height,m,f.trim);else pose(i,row,0,0,height);
+ if(striding)luxRun(f.stride||0,height);else if(i===7)metalMan(row,0,0,height,m,f.trim);else pose(i,row,0,0,height);
  c.filter='none';
  if(f.trim){
    c.shadowColor=f.trim;c.shadowBlur=12;
@@ -246,7 +288,7 @@ function fighter(f){
    }
  }
  if(breathing)mouthFire(f,m);
- else if(![5,7,10].includes(i)&&!f.stun&&!f.toss&&row!==6)drawGear(f,row,spin,f.trim||a,height);
+ else if(![5,7,10].includes(i)&&!f.stun&&!f.toss&&row!==6)drawGear(f,striding?1:row,spin,f.trim||a,height);
  c.restore()
 }
 
@@ -288,7 +330,7 @@ const offHand=[[-13,-36],[-20,-39],[-13,-40],[-9,-43],[3,-43],,,[-14,-34],[-10,-
 function drawGear(f,row,spin,a,h){
  const {i,move:m}=f;
  const running=row===1||row===4;
- const rest=f.hold||f.charge?-1.84:running?-.38:-.82+Math.sin(clock*4)*.06;
+ const rest=f.hold||f.charge?-1.84:running&&i===4?-.38+.10*Math.sin((f.stride||0)*tau):running?-.38:-.82+Math.sin(clock*4)*.06;
  const [x,y]=grips[i][row].map(v=>row===7?v:v*h/fighterHeight[i]);
  const state=m?weaponPath(i,m,m.t,rest):{angle:rest,dx:0,dy:0};
  const scale=i===4?.8:.92;

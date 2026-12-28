@@ -517,6 +517,7 @@ function update(f,t,dt){
  if(f.stun&&Math.hypot(f.vx,f.vy)>340&&Math.floor(clock*60)%2===0){
    fx.push({smoke:true,x:f.x,y:f.y-40,vx:-f.vx*.07,vy:-42,t:.32,color:'#fff'})
  }
+ if(f.i===4&&f.ground&&!f.dash&&!f.move&&Math.abs(f.vx)>92)f.stride=((f.stride||0)+Math.abs(f.vx)*dt/144)%1;
  f.x+=f.vx*dt;f.y+=f.vy*dt;
  if(old>0&&old<68&&Math.abs(f.x)<arenaEdge())f.x=(Math.sign(f.x)||1)*(arenaEdge()+1);
  if(smart&&!f.dummy&&f.stun<=0&&f.y>0&&f.y<57&&Math.abs(f.x)>=arenaEdge()&&Math.abs(f.x)<arenaEdge()+20&&dir*f.x<0){f.x=Math.sign(f.x)*(arenaEdge()-13);f.y=0;f.vy=0}

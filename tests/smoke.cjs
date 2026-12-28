@@ -303,4 +303,14 @@ assert.equal(board.children[2].children[9].children[0].textContent,19);
 goHome();start('infiniteTeam');panel('Paused');assert(!board.hidden&&board.children.length===4);
 goHome();start('duel');panel('Paused');assert(board.hidden);
 console.log('Scoreboard checked for damage, hits, falls, self-KOs, team winners and infinite matches');
+
+choice=4;start('train');p.x=0;
+for(const dir of [1,-1]){
+ p.vx=dir*300;ax=dir;p.stride=0;
+ const initial=p.x;
+ for(let i=0;i<30;i++){update(p,b,1/120);fighter(p)}
+ assert(Math.abs(p.stride-Math.abs(p.x-initial)/144)<.0001)
+}
+ax=0;p.vx=0;const stopped=p.stride;update(p,b,1/120);assert.equal(p.stride,stopped);
+console.log('Lux stride matched movement in both directions and stopped at rest')
 `,{window:windowMock,performance,events,Image:class {naturalWidth=1619;width=1672;height=941},fake,document,assert,console,innerWidth:844,innerHeight:390,devicePixelRatio:2,requestAnimationFrame(){},onresize:null,onpointerup:null,onpointerdown:null,onpointermove:null,onpointercancel:null,onkeydown:null,onkeyup:null,onblur:null})
