@@ -4,9 +4,9 @@ const events={},windowMock={addEventListener:(type,fn)=>events[type]=fn,requestA
 const els={},el=()=>({children:[],listeners:{},addEventListener(k,f){this.listeners[k]=f},replaceChildren(){this.children=[]},setAttribute(){},setPointerCapture(){},offsetWidth:60,offsetHeight:60,getBoundingClientRect(){return {left:0,top:0}},style:{setProperty(){}},className:"",classList:fake,append(...a){this.children.push(...a)},getContext:()=>fake})
 let document={getElementById:id=>els[id]??=el(),createElement:el,querySelectorAll:()=>[]}
 vm.runInNewContext(['data','core','league','art','controls','combat','setup','scene'].map(n=>require('fs').readFileSync('src/'+n+'.js','utf8')).join('\n')+`
-assert.equal($('cards').children.length,15);
+assert.equal($('cards').children.length,16);
 assert.equal($('cards').children[5].children[1],'ONTRO');
-assert(ontro.src.endsWith('ontro.webp?v=6.4-hexa'));
+assert(ontro.src.endsWith('ontro.webp?v=6.5-blitz'));
 $('cards').children[5].onclick();
 assert.equal(choice,5);assert($('gear').textContent.includes('Dual pistols'));
 for(const strong of [false,true])for(const face of [-1,1]){
@@ -89,10 +89,10 @@ for(const setting of [false,true]){
    assert(b.vy<0&&notice==='BOUNCE','floor bounce');
    drill=0;start('train');p.x=150;b.x=210;p.y=b.y=-112;
    request('spike');run(18);assert(b.y> -112&&b.vy>0,'platform spike');
-   start('train');flick(52,3);run(4);assert([5,7,10,13,14].includes(choice)?p.move.signature:p.toss,'throw or crossfire');
+   start('train');flick(52,3);run(4);assert([5,7,10,13,14,15].includes(choice)?p.move.signature:p.toss,'throw or crossfire');
  }
 }
-console.log('All fifteen loadouts passed swipe, chase, bounce, platform and KO tests with Assist on and off')
+console.log('All sixteen loadouts passed swipe, chase, bounce, platform and KO tests with Assist on and off')
 $('menu').onclick();
 choice=0;$('duel').onclick();assert(!mode&&!$('picker').hidden);assert.equal($('options').children.length,8);
 $('back').onclick();assert(!mode&&!$('home').hidden);
@@ -172,7 +172,7 @@ events.touchcancel(finger('touchcancel',9,200,167));
 assert(!dragging&&currentLayout().attack[0]<.4);
 $('cancelHud').onclick();
 assert(currentLayout().attack[0]>.5);
-console.log('Fifteen cards, Ontro selection and touch dragging of all eight HUD elements passed');
+console.log('Sixteen cards, Ontro selection and touch dragging of all eight HUD elements passed');
 console.log('Passed selection, Ontro range, aerial movement, HUD dragging, saving, rotation, cancel and reset')
 choice=0;difficulty=1;map=0;resize();assist=true;drill=0;
 for(const [format,rounds] of [['arcade',5],['cup',3],['survival',4]]){
@@ -209,10 +209,27 @@ for(choice=0;choice<roster.length;choice++){
  start('train');p.x=50;request('special',1);run(18);
  assert(p.move.signature&&p.move.charged===1&&b.percent>0);
  const first=b.percent;
- run(98);assert(b.percent>first||choice===3,'follow through '+choice);
+ run(98);assert((choice===15?b.percent===first:b.percent>first||choice===3),'follow through '+choice);
  start('train');p.x=50;p.energy=100;request('ultimate');run(1);for(let frame=0;frame<168&&p.move&&p.move.pulse<ultimateBeats[choice].length-1;frame++)run(1);
  assert.equal(p.energy,0);assert.equal(b.percent,ultimates[choice][2],'ultimate '+choice+' did '+b.percent)
 }
+choice=15;
+for(const face of [-1,1]){
+ start('team');p.x=0;p.face=face;
+ const [left,ally,right]=units.slice(1);
+ for(const [u,x] of [[left,-100],[ally,20],[right,140]])Object.assign(u,{x,y:0,inv:0,ground:true});
+ assert(action(p,left,'special',false,0,0));
+ const stomp=p.move;
+ stomp.t=stomp.wind-.001;signatureTick(p,stomp);assert.equal(p.landed,0);
+ stomp.t=stomp.wind;signatureTick(p,stomp);signatureTick(p,stomp);
+ assert.equal(p.landed,2);assert.equal(ally.percent,0);
+ assert(left.vx<0&&right.vx>0&&left.percent===14&&right.percent===14);
+ start('train');p.x=0;b.x=141;action(p,b,'special',false,0);
+ p.move.t=p.move.wind;signatureTick(p,p.move);assert.equal(b.percent,0);
+ p.move=null;action(p,b,'light',false,0);const leg=p.move.leg;
+ p.move=null;action(p,b,'light',false,0);assert.equal(p.move.leg,-leg)
+}
+console.log('Blitz stomp timing, range, team safety, outward launch and alternating legs passed');
 choice=14;
 for(const face of [-1,1]){
  start('train');p.x=0;p.face=face;b.x=face*90;

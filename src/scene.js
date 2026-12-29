@@ -35,6 +35,20 @@ function drawUnit(f){
  }
  if(f.ground)oval('#28143388',f.x,f.y,26,5);
  if(m?.signature){
+   if(f.i===15&&m.pulse===0){
+     const u=clamp((m.t-m.wind)/.26,0,1);
+     c.save();c.translate(m.sx,m.sy-3);c.globalAlpha=1-u;
+     for(const [radius,color,width] of [[m.reach,'#5efaff',3],[m.reach*(1-(1-u)**5),'#faffff',6]]){
+       c.beginPath();c.ellipse(0,0,radius,radius*.22,0,0,tau);
+       c.strokeStyle=color;c.lineWidth=width;c.stroke()
+     }
+     for(let j=0;j<16;j++){
+       const a=j*tau/16,d=m.reach*(.68+.31*u);
+       const x=d*Math.cos(a),y=d*.21*Math.sin(a);
+       poly(j%2?'#ffde36':'#16efff',x-5,y,x*1.14,y-(j%3+1)*11,x+5,y)
+     }
+     c.restore()
+   }
    if(f.i<11&&![2,7].includes(f.i))specialArt(f,m)
  }else if(m?.ultimate){
    ultimateArt(f,m)
@@ -461,6 +475,11 @@ function ultimateArt(f,m){
      const y=35-j*13,w=40+j*8,phase=t*17+j*.62;
      ring(Math.sin(phase)*12,y,w,10,j%2?'#45ff98':'#cbff87',3);
      oval(white,Math.cos(phase)*w,y+Math.sin(phase)*10,6,3)
+   }
+ }else if(i===15){
+   for(let j=0;j<3;j++){
+     c.beginPath();c.arc(0,0,r-j*10,-.55,.55);
+     c.lineWidth=3+flash*5;c.strokeStyle=j===1?'#fff2ad':a;c.stroke()
    }
  }else if(i===14){
    ring(0,0,r,r*.46,"#ed215644",6);

@@ -47,10 +47,11 @@ const frames=[
  [[0,170,164,166],[170,170,151,166],[332,170,161,166],[508,170,156,166],[678,170,166,166]],
  [[0,341,164,167],[170,341,153,167],[324,341,168,167],[493,341,175,167],[669,341,181,167]]
 ];
-const extraSheets=['wave','wave-more','charge','classic-more','ontro-more','zuri','puncher','cobra','warden','hawa','hexa'].map(name=>{
+const extraSheets=['wave','wave-more','charge','classic-more','ontro-more','zuri','puncher','cobra','warden','hawa','hexa','blitz'].map(name=>{
  const img=new Image();img.src='art/'+name+'.webp?v=6.1';return img
 });
 function pose(i,row,x,y,h){
+ if(i===15)return blitz(x,y,h);
  if(i===14)return hexa(x,y,h);
  if(i===13)return hawa(x,y,h,row);
  if(i===5||i===11||i===12){trioPose(i,row,x,y,h);return}
@@ -118,7 +119,7 @@ function ready(){
 heroes.onload=motion.onload=ontro.onload=ready;
 heroes.onerror=motion.onerror=ontro.onerror=()=>{$('gear').textContent='Fighter art failed to load. Reload to retry.'};
 for(const img of extraSheets){img.onload=ready;img.onerror=heroes.onerror}
-ontro.src='art/ontro.webp?v=6.4-hexa';
+ontro.src='art/ontro.webp?v=6.5-blitz';
 heroes.src='art/heroes.webp';
 motion.src='art/motion.webp';
 
@@ -302,6 +303,10 @@ function fighter(f){
    for(let dx of [-8,8])box('#ffdb76',dx-2,-65,4,4);
    for(let j=4;j;j--)oval([0,'#e63737','#fff4dc','#ea4348',ink][j],0,-30,j*5);
    box(ink,-21,-8,42,8);c.restore();return
+ }
+ if(i===15){
+   if(f.skin)c.filter='hue-rotate('+f.skin+'deg) saturate(1.3)';
+   blitz(0,0,102,f);c.restore();return
  }
  if(i===14){
    if(f.skin)c.filter='hue-rotate('+f.skin+'deg) saturate(1.3)';
@@ -510,7 +515,7 @@ function grasp(i,x,y,angle,a,scale=1,back=false){
  c.restore()
 }
 function portraitGear(i,x,y,h,a){
- if(i===13||i===14)return;
+ if(i===13||i===14||i===15)return;
  if(i>=11){c.save();c.translate(x,y);c.scale(h/100,h/100);linkedGear(i,0,null,a,true);c.restore();return}
  if(!grips[i])return;
  const k=h/fighterHeight[i];
@@ -866,4 +871,72 @@ function hexa(x,y,h,f={}){
    c.restore()
  }
  c.restore()
+}
+
+// Two hinged jet legs. The same foot targets drive the knee bend and exhaust.
+function blitz(x,y,h,f={}){
+ const sheet=extraSheets[11],cell=sheet.naturalWidth/2;
+ if(!cell)return;
+ const m=f.move,stomp=m?.signature,run=!m&&f.ground&&Math.abs(f.vx)>92;
+ const age=m?m.t-m.wind:0,beat=m?.ultimate&&age>.095?1:0;
+ const t=age-beat*.19,step=(f.stride||0)*tau;
+ const power=m&&!stomp?clamp(1+t/(m.strong?.105:.055),0,1)*clamp((.155-t)/.12,0,1):0;
+ const raise=stomp&&age<0?Math.sin(Math.PI*m.t/m.wind):0;
+ const impact=stomp&&age>=0?clamp(1-age/.16,0,1):0;
+ const frame=stomp?3:m?2:run?1:0;
+ const waist=-43+(run?1.6*Math.cos(2*step):impact*8-raise*4+(f.landing?3:0));
+ const shift=power*10+(run?3:0),color=f.trim||'#25eaff';
+ c.save();c.translate(x,y);c.scale(h/100,h/100);c.lineCap='round';c.lineJoin='round';
+ if(f.stun)c.rotate(-.2);
+ function leg(side){
+   const front=side===1,hip=shift+side*7,phase=step+(front?0:Math.PI);
+   let ax=side*20,ay=-7,rot=0;
+   const kick=power&&side===(beat?-1:m.leg||1);
+   if(run){
+     ax=25*Math.cos(phase);ay-=Math.max(0,-Math.sin(phase))*21;
+     rot=clamp(-ax/26,0,.95)
+   }else if(stomp&&front){
+     ax+=raise*5;ay-=raise*34;rot=-raise*.45
+   }else if(kick){
+     const base=m.vertical?m.vertical*.85:m.ultimate?(beat?-.31:.16):m.angle||0;
+     const arc=base+clamp(-t*6,-.4,.5)*(m.strong?1:.42);
+     const length=clamp((m.contactX??m.reach)-9,40,m.strong?78:71);
+     ax+=(length*Math.cos(arc)-ax)*power;
+     ay+=(-44+length*Math.sin(arc)-ay)*power;
+     rot=power*(arc-1.24)
+   }else if(f.ground===false){ax-=10;ay-=front?19:8}
+   else if(power){ax-=power*(front?24:4)}
+   const dx=ax-hip,dy=ay-waist,len=Math.max(1,Math.hypot(dx,dy));
+   const bend=Math.sqrt(Math.max(0,22*22-len*len/4));
+   const kx=hip+dx*.5+dy/len*bend,ky=waist+dy*.5-dx/len*bend;
+   if(kick||run||impact&&front){
+     c.save();c.globalAlpha*=kick?power:run?.7:impact;
+     const tail=kick?37:19;
+     poly('#0ceaff88',ax,ay-7,ax-tail,ay+3,ax,ay+6);
+     line('#bcffff',2,ax-tail*.7,ay+1,ax,ay);c.restore()
+   }
+   line('#100c21',17,hip,waist,kx,ky);
+   line('#535267',12,hip,waist,kx,ky);
+   line('#0c0b20',19,hip,waist,hip+dx*.09+(kx-hip)*.4,waist+(ky-waist)*.42);
+   line('#ffca0b',3,hip-6,waist+1,hip-6+(kx-hip)*.49,waist+(ky-waist)*.51);
+   c.save();c.translate(kx,ky);c.rotate(Math.atan2(ay-ky,ax-kx));
+   const l=Math.hypot(ax-kx,ay-ky);
+   line('#0d0b20',15,0,0,l,0);line('#60617d',11,0,0,l,0);
+   poly('#ffb600',2,-6,l*.46,-8,l,-4,l,2,l*.38,6,3,4);
+   line('#fff780',2,5,-4,l*.46,-6,l*.79,-4);c.restore();
+   oval('#100d22',kx,ky,8.6);oval('#9792b0',kx,ky,6.6);oval('#083449',kx,ky,5.5);
+   oval(color,kx,ky,4);oval('#fff',kx+1,ky-1,1.6);
+   c.save();c.translate(ax,ay);c.rotate(rot);
+   poly('#0c0a19',-9,7,-9,-1,-5,-8,3,-9,12,-4,15,2,15,7);
+   poly('#ffcc12',-6,-1,-4,-6,3,-6,10,-3,6,3,-4,3);
+   poly('#b6b3d0',5,4,6,-3,10,-2,13,1,13,4);
+   line(color,2,-6,2,-6,-2);c.restore()
+ }
+ leg(1);leg(-1);
+ c.save();c.translate(shift,waist+1);
+ c.rotate(stomp?-.14*raise:power*-.14);
+ const [bx,by]=[[335,548],[178,546],[402,523],[351,526]][frame];
+ const s=.11;
+ c.drawImage(sheet,frame%2*cell,Math.floor(frame/2)*cell,cell,cell,-bx*s,-by*s,640*s,640*s);
+ c.restore();c.restore()
 }
