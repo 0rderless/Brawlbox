@@ -462,6 +462,13 @@ function ultimateArt(f,m){
      ring(Math.sin(phase)*12,y,w,10,j%2?'#45ff98':'#cbff87',3);
      oval(white,Math.cos(phase)*w,y+Math.sin(phase)*10,6,3)
    }
+ }else if(i===14){
+   ring(0,0,r,r*.46,"#ed215644",6);
+   for(let j=0;j<4;j++){
+     const angle=t*3.8+j*tau/4;
+     line("#ff356f99",3,Math.cos(angle)*r,Math.sin(angle)*r*.46,0,0)
+   }
+   ring(0,0,Math.max(3,r*flash),Math.max(2,r*.46*flash),white,3*flash+.1)
  }else if(i===13){
    for(let j=0;j<5;j++){
      const u=(t*2+j/5)%1;

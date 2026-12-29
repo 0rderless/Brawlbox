@@ -13,7 +13,8 @@ const roster=[
  ['ZURI','#cf68ff','Black flame','Void lance',245,11,.52],
  ['COBRA','#42ed8a','Dual nunchucks','Serpent rush',101,9,.26],
  ['WARDEN','#ff586a','Ball and chain','Wrecking spin',145,12,.43],
- ['HAWA','#34efa2','Emerald tail','Coil spin',118,8,.24]
+ ['HAWA','#34efa2','Emerald tail','Coil spin',118,8,.24],
+ ['HEXA','#ff3864','Four mechanical claws','Crimson clutch',121,10,.34]
 ];
 const maps = [
  {name:'Summit', ledges:[[-325,-154,-112],[154,325,-112],[-70,70,-76],[-227,-68,-224],[68,227,-224]]},
@@ -31,13 +32,14 @@ const ultimates=[
  ['Soul prison',175,21,1.18],['Steel uppercut',166,28,.97],
  ['Broadside',195,24,1.03],['Buried sun',214,22,1.45],['Dark nova',205,24,.85],
  ['Dragon cyclone',159,23,1.36],['Prison break',184,27,1.1],
- ['Emerald vortex',164,24,1.22]
+ ['Emerald vortex',164,24,1.22],
+ ['Ruby lockdown',162,24,.92]
 ];
 let units=[],pan=0;
 // Time of each hit relative to release, in seconds. Damage is split across hits.
 const ultimateBeats=[
  [0,.22],[0,.19,.39],[0,.105,.21,.315],[0],[0,.32],[0,.09,.18,.27,.36],
- [0,.15,.30,.45],[0,.24],[0,.18,.36],[0,.14,.28,.42],[0,.35],[0,.1,.2,.3,.4],[0,.38],[0,.12,.24,.36,.48]
+ [0,.15,.30,.45],[0,.24],[0,.18,.36],[0,.14,.28,.42],[0,.35],[0,.1,.2,.3,.4],[0,.38],[0,.12,.24,.36,.48],[0,.135,.27,.405]
 ];
 const moveHints=[
  ['Dash through a rival and cut back.','Cross the dash path twice with flaming blade strikes.'],
@@ -53,7 +55,8 @@ const moveHints=[
  ['Channel a black beam that launches enemies.','Pull enemies into a black star, then detonate it.'],
  ['Dash into eight nunchuck strikes and a finishing kick.','Sweep enemies upward in an emerald whirlwind.'],
  ['Spin the wrecking ball three times. Each pass can hit on either side.','Bind nearby foes in chains and crush them with a giant iron ball.'],
- ['Chain two tail whips into a five-hit spin. Swipe to aim the finish.','Pull nearby enemies into a rising spiral and launch them.']
+ ['Chain two tail whips into a five-hit spin. Swipe to aim the finish.','Pull nearby enemies into a rising spiral and launch them.'],
+ ['Trap a rival with two claws, strike with the others and throw. Swipe to aim.','Surround nearby rivals with four claws and crush them together.']
 ];
 
 // Team matches stretch the walkable floor and ledges, keeping jump heights unchanged.

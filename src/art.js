@@ -47,10 +47,11 @@ const frames=[
  [[0,170,164,166],[170,170,151,166],[332,170,161,166],[508,170,156,166],[678,170,166,166]],
  [[0,341,164,167],[170,341,153,167],[324,341,168,167],[493,341,175,167],[669,341,181,167]]
 ];
-const extraSheets=['wave','wave-more','charge','classic-more','ontro-more','zuri','puncher','cobra','warden','hawa'].map(name=>{
+const extraSheets=['wave','wave-more','charge','classic-more','ontro-more','zuri','puncher','cobra','warden','hawa','hexa'].map(name=>{
  const img=new Image();img.src='art/'+name+'.webp?v=6.1';return img
 });
 function pose(i,row,x,y,h){
+ if(i===14)return hexa(x,y,h);
  if(i===13)return hawa(x,y,h,row);
  if(i===5||i===11||i===12){trioPose(i,row,x,y,h);return}
  if(i===7){metalMan(row,x,y,h);return}
@@ -117,7 +118,7 @@ function ready(){
 heroes.onload=motion.onload=ontro.onload=ready;
 heroes.onerror=motion.onerror=ontro.onerror=()=>{$('gear').textContent='Fighter art failed to load. Reload to retry.'};
 for(const img of extraSheets){img.onload=ready;img.onerror=heroes.onerror}
-ontro.src='art/ontro.webp?v=6.3-social';
+ontro.src='art/ontro.webp?v=6.4-hexa';
 heroes.src='art/heroes.webp';
 motion.src='art/motion.webp';
 
@@ -301,6 +302,10 @@ function fighter(f){
    for(let dx of [-8,8])box('#ffdb76',dx-2,-65,4,4);
    for(let j=4;j;j--)oval([0,'#e63737','#fff4dc','#ea4348',ink][j],0,-30,j*5);
    box(ink,-21,-8,42,8);c.restore();return
+ }
+ if(i===14){
+   if(f.skin)c.filter='hue-rotate('+f.skin+'deg) saturate(1.3)';
+   hexa(0,0,101,f);c.restore();return
  }
  if(i===13){
    if(f.skin)c.filter='hue-rotate('+f.skin+'deg) saturate(1.3)';
@@ -505,7 +510,7 @@ function grasp(i,x,y,angle,a,scale=1,back=false){
  c.restore()
 }
 function portraitGear(i,x,y,h,a){
- if(i===13)return;
+ if(i===13||i===14)return;
  if(i>=11){c.save();c.translate(x,y);c.scale(h/100,h/100);linkedGear(i,0,null,a,true);c.restore();return}
  if(!grips[i])return;
  const k=h/fighterHeight[i];
@@ -777,5 +782,88 @@ function hawa(x,y,h,row,m=null,f=null){
  c.drawImage(sheet,pose%2*cell,Math.floor(pose/2)*cell,cell,cell,-bx*s,-by*s,640*s,640*s);
  c.restore();
  if(front)whip();
+ c.restore()
+}
+
+// Four independent arms run from the backpack to the feet or strike points.
+function hexa(x,y,h,f={}){
+ const sheet=extraSheets[10],cell=sheet.naturalWidth/2;
+ if(!cell)return;
+ const m=f.move,run=!m&&!f.stun&&f.ground&&Math.abs(f.vx)>92;
+ const age=m?m.t-m.wind:0,hold=m?.signature&&m.grabbed!=null;
+ const row=m?(m.signature||m.ultimate||age<0?3:2):run||f.ground===false?1:0;
+ const phase=f.stride||0,drift=Math.sin(clock*3);
+ const lift=row===1?12+1.5*Math.sin(phase*tau*2):0;
+ const [cx,feet,hub]=[[355,601,291],[315,518,242],[320,584,266],[355,589,281]][row];
+ const scale=.151,base=(hub-cx)*scale,sy=-45-lift;
+ c.save();c.translate(x,y);c.scale(h/100,h/100);c.lineCap='round';c.lineJoin='round';
+ if(f.stun)c.rotate(-.19);
+ const tips=[];
+ for(let j=0;j<4;j++){
+   const high=j<2,side=j%2?1:-1,sign=high?-1:1;
+   let tx=side*(high?31:43),ty=(high?-84:-19)+side*drift*3-lift*.4;
+   let rotation=side===1?2.75:.39,amount=0;
+   if(run&&!high){
+     const u=(phase+(j===3?.5:0))%1;
+     tx=u<.5?26-104*u:-26+104*(u-.5);
+     ty=-14-18*Math.max(0,-Math.sin(u*tau));rotation=Math.PI/2
+   }else if(run){tx+=Math.cos(phase*tau)*6-8;ty+=10}
+   if(m){
+     const reach=m.reach||110,dir=m.ultimate?0:m.angle||0;
+     let ex=m.contactX??reach*Math.cos(dir),ey=(m.contactY??reach*Math.sin(dir))-43;
+     const pulse=t=>clamp(1+t/.055,0,1)*clamp(1-(t-.018)/.093,0,1);
+     amount=pulse(age);
+     if(m.clawGap)amount=pulse(age-[0,2,3,1][j]*m.clawGap);
+     if(m.signature){
+       if(j===0||j===3)amount=hold?1:age<0?pulse(age):m.finalPulse?pulse(age-.51):pulse(age);
+       else{
+         const start=j===1?.102:.204;
+         amount=Math.max(pulse(age-start),pulse(age-start-.204),pulse(age-.51))
+       }
+     }
+     if(m.ultimate){
+       const a=j*tau/4+age*3.8,r=reach*(1-.72*pulse(age-.135*Math.max(0,m.pulse)));
+       amount=clamp(m.t/m.wind,0,1)*clamp((m.end-m.t)/.17,0,1);
+       ex=Math.cos(a)*r;ey=-44+Math.sin(a)*r*.46;rotation=a+Math.PI
+     }
+     const offset=sign*(j===0||j===3?23:8);
+     if(!m.ultimate){
+       ex-=Math.cos(dir)*7+Math.sin(dir)*offset;ey+=Math.cos(dir)*offset-Math.sin(dir)*7;
+       rotation=amount>.22?dir-sign*.37:rotation
+     }
+     tx+=(ex-tx)*amount;ty+=(ey-ty)*amount
+   }
+   const bend=side*(high?60:48)*(1-amount);
+   const ax=base+bend+amount*(tx-base)*.32,ay=sy+sign*(high?36:23);
+   const bx=tx+bend*.35-amount*(tx-base)*.25,by=ty+sign*(high?14:12);
+   for(const [color,width,dy] of [['#0b0719',8,0],['#433451',5.6,0],['#a890ad',1.25,-1.65],[f.trim||'#d42455',1,1.7]]){
+     c.beginPath();c.moveTo(base,sy+dy);c.bezierCurveTo(ax,ay+dy,bx,by+dy,tx,ty+dy);
+     c.strokeStyle=color;c.lineWidth=width;c.stroke()
+   }
+   for(let k=1;k<8;k++){
+     const t=k/8,u=1-t;
+     const px=u**3*base+3*u*u*t*ax+3*u*t*t*bx+t**3*tx;
+     const py=u**3*sy+3*u*u*t*ay+3*u*t*t*by+t**3*ty;
+     c.save();c.translate(px,py);
+     c.rotate(Math.atan2(u*u*(ay-sy)+2*u*t*(by-ay)+t*t*(ty-by),u*u*(ax-base)+2*u*t*(bx-ax)+t*t*(tx-bx)));
+     line('#10091b',3,-.5,-3,-.5,3);line(k%2?'#ffc078':'#756087',1.45,0,-3,0,3);c.restore()
+   }
+   tips.push([tx,ty,rotation,amount])
+ }
+ c.drawImage(sheet,row%2*cell,Math.floor(row/2)*cell,cell,cell,-cx*scale,-feet*scale-lift,640*scale,640*scale);
+ for(const [tx,ty,rotation,amount] of tips){
+   c.save();c.translate(tx,ty);c.rotate(rotation);
+   if(amount>.6)oval('#ff205544',0,0,13,10);
+   for(const d of [-1,1]){
+     c.save();c.scale(1,d);
+     poly('#0b0719',-6,0,-1,-8,7,-9,14,-3,5,-5,1,0);
+     poly('#bcb2e0',-4,0,-1,-7,7,-8,12,-4,4,-6,0,0);
+     line('#fff8ff',1,0,-7,7,-8);c.restore()
+   }
+   poly('#160d23',-7,0,3,-3,15,0,3,3);
+   poly('#e1daff',0,0,4,-2,13,0,4,2);
+   oval('#170923',0,0,6);oval('#ffb044',0,0,4.7);oval(f.trim||'#e70845',0,0,3.7);oval('#fff6fb',1,-1,1.4);
+   c.restore()
+ }
  c.restore()
 }

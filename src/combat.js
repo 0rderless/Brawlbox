@@ -24,6 +24,7 @@ function jump(f,kind='ground'){
  tone(aerial?555:410)
 }
 function steer(f,dir,dt){
+ if(f.i===14&&(f.move?.grabbed!=null||f.move?.ultimate)){f.vx=0;return}
  if(f.move?.ultimate&&[0,2,5].includes(f.i)){f.vx=0;return}
  const scale=isBot(f)?tactics[difficulty].speed:1;
  const target=dir*(f.ground?360:344)*scale*((f.hold||f.charge) ? .6 : f.move ? .55 : 1);
@@ -103,7 +104,7 @@ function action(f,t,k,smart,vertical,aim=null){
    if(k!=='jump'||!f.ground||f.dash>.13)return false;
    f.dash=0;f.inv=0;f.dashCarry=.14;f.vx*=.84
  }
- if([5,7,10,13].includes(f.i)&&k==='throw')k='special';
+ if([5,7,10,13,14].includes(f.i)&&k==='throw')k='special';
  let dx=t.x-f.x,dy=t.y-f.y,dist=Math.hypot(dx,dy);
  if(k==='ultimate'){
    if(f.energy<100)return false;
@@ -164,7 +165,7 @@ function action(f,t,k,smart,vertical,aim=null){
  let angle=smart&&dist<(f.i===5?320:245)?Math.atan2(dy,Math.abs(dx)):vertical*.97;
  if(dive)angle=1.44;
  else if(recover){f.air=false;f.vy=-660;f.vx=(smart&&Math.abs(f.x)>arenaEdge()-40?-Math.sign(f.x):f.face)*340;angle=-1.1}
- else if(signature){f.specialCD=1.2;reach=[176,158,226,165,146,300,129,132,195,142,320,126,170,132][f.i];
+ else if(signature){f.specialCD=1.2;reach=[176,158,226,165,146,300,129,132,195,142,320,126,170,132,143][f.i];
    angle=[2,5,7,10].includes(f.i)?clamp(angle,-.49,.49):0}
  if(!dive&&!signature&&smart&&f.i!==5&&f.i!==10&&Math.abs(dx)<reach+(f.i===3?83:67)&&Math.abs(dx)>reach-10&&Math.abs(dy)<70&&!recover)f.approach=Math.min(f.i===3?64:48,Math.abs(dx)-reach+12);
  let chain=k==='light'&&clock-f.last<.75?(f.chain%3)+1:k==='light'?1:0;
@@ -185,6 +186,7 @@ function action(f,t,k,smart,vertical,aim=null){
  if(!special&&!smart&&vertical<-.6)angle=-1.33;
  if(!f.ground&&vertical>.62&&!recover)angle=1.35;
  f.move={charged,punish,gun:f.i===5&&!dive&&!recover,chain,signature,dive,angle,reach:reach+(heavy?25:0),power:Math.round(power*(heavy?2:special?1.55:chain===3?1.35:1)),end:Math.max(duration,wind+.12)+(heavy?.21:special?.18:0),wind,t:0,strong:punish||heavy||special||chain===3,special};
+ if(f.i===14&&k==='light')Object.assign(f.move,{claws:0,clawGap:.05,target:t.slot});
  if(f.i===11&&!special&&!f.toss){
    f.move.hookGap=heavy?.155:.112;
    f.move.hookPower=f.move.power;
@@ -201,7 +203,7 @@ function action(f,t,k,smart,vertical,aim=null){
      if(Math.abs(horizontal)>.001)f.face=Math.sign(horizontal);
      m.aimed=true;m.angle=Math.atan2(Math.sin(aim),Math.abs(horizontal));
    }
-   m.end=m.wind+[.42,.61,.63,.43,.54,.51,.65,.62,.47,.67,.52,.66,.87,.56][f.i];
+   m.end=m.wind+[.42,.61,.63,.43,.54,.51,.65,.62,.47,.67,.52,.66,.87,.56,.68][f.i];
    if(f.i===11&&dx*f.face>0&&Math.abs(dy)<61&&Math.abs(m.angle)<.6){
      f.approach=clamp(Math.abs(dx)-60,0,Math.min(72,Math.max(0,arenaEdge()-10-f.x*f.face)))
    }
@@ -239,6 +241,7 @@ function strike(f,t,m){
    freeze=.05;spark((f.x+t.x)/2,f.y-46,'#fff293',28);tone(800);announce('CLASH');return
  }
  const owner=f.owner||f;
+ if(f.i===14&&!m.special&&f.move){f.move.contactX=dx;f.move.contactY=dy}
  owner.dealt+=m.power;owner.landed++;t.taken+=m.power;
  t.lastHitter=owner.slot;t.hitTime=clock;
  if(!m.ultimate)owner.energy=Math.min(100,owner.energy+m.power*1.25);
@@ -269,7 +272,7 @@ function strike(f,t,m){
      if(m.aimed){t.vx=0;t.vy=0}
      t.waiting=false
    }else{
-     const angles=[.55,1.4,.32,1.23,.87,.34,.57,.68,1.04,1.46,.56,.62,.7,1.18];
+     const angles=[.55,1.4,.32,1.23,.87,.34,.57,.68,1.04,1.46,.56,.62,.7,1.18,.72];
      t.vx=side*force*Math.cos(angles[f.i]);t.vy=-force*Math.sin(angles[f.i]);
      if(f.i===4){t.frozen=.42;t.stun=.47;t.vx*=.46}
      if(f.i===5)f.vx=-f.face*148;
@@ -297,7 +300,7 @@ function strike(f,t,m){
      // Keep the victim in the path of the remaining strikes.
      t.stun=m.gap+.06;
      t.vx=0;t.vy=0;
-     if(f.i===1||f.i===6||f.i===10||f.i===13)t.vx=clamp((m.focus-t.x)*5,-345,345);
+     if([1,6,10,13,14].includes(f.i))t.vx=clamp((m.focus-t.x)*5,-345,345);
      if(f.i===4)t.frozen=m.gap+.04;
      if(f.i===9)t.vy=-245;
      if(f.i===7)t.vy=-180;
@@ -346,7 +349,7 @@ function strike(f,t,m){
  spark(t.x,impactY,roster[f.i][1],finisher?30:18);spark(t.x,impactY,'#fffacb');
  if(finisher){shake=9;freeze=.09;tone(64,.21)}
  else if(m.hookGap&&!m.secondHook){freeze=.016;shake=2}
- else if([7,11,12,13].includes(f.i)&&m.signature&&!m.finalPulse){shake=1;freeze=.004}else{shake=m.strong?7:3;freeze=m.strong?.064:.032}if(!finisher)tone(m.strong?93:144,.16);
+ else if(m.quickClaw||[7,11,12,13,14].includes(f.i)&&m.signature&&!m.finalPulse){shake=1;freeze=.004}else{shake=m.strong?7:3;freeze=m.strong?.064:.032}if(!finisher)tone(m.strong?93:144,.16);
  if(f===p||f.owner===p){hits=clock-(p.hitAt??-10)<.87?hits+1:1;p.hitAt=clock;best=Math.max(best,hits);damage=m.power;
    if(b.dummy&&hits>record){
      record=hits;
@@ -387,7 +390,50 @@ function ballTick(f,m){
  }
 }
 
+// Keep only a slot and local contact coordinates in network snapshots.
+function hexaGrab(f,m){
+ const n=Math.min(5,Math.floor((m.t-m.wind)/.102));
+ if(n<0||n<=m.pulse)return;
+ m.pulse=n;m.interval=.102;m.finalPulse=n===5;
+ const along=t=>(t.x-f.x)*f.face*Math.cos(m.angle)+(t.y-f.y)*Math.sin(m.angle);
+ const across=t=>(t.y-f.y)*Math.cos(m.angle)-(t.x-f.x)*f.face*Math.sin(m.angle);
+ const targets=opponents(f).filter(t=>!t.returnTime&&!t.inv);
+ const t=n===0?targets.filter(u=>along(u)>=-12&&along(u)<=m.reach&&Math.abs(across(u))<=48)
+   .sort((a,b)=>along(a)-along(b))[0]:targets.find(u=>u.slot===m.grabbed);
+ if(!t||Math.hypot(t.x-f.x,t.y-f.y)>m.reach+32){delete m.grabbed;return}
+ const power=Math.round(m.base*(n+1)/6)-Math.round(m.base*n/6);
+ const part={...m,hit:false,power};
+ strike(f,t,part);
+ if(!part.hit||f.move!==m)return;
+ m.contactX=(t.x-f.x)*f.face;m.contactY=t.y-f.y;
+ if(!m.finalPulse){
+   m.grabbed=t.slot;
+   t.vx=t.vy=0;t.hover=m.interval+.02;t.slam=0;
+   f.vx=f.vy=0;f.hover=m.interval+.02
+ }else{
+   delete m.grabbed;
+   spark(t.x,t.y-45,'#ff2358',18)
+ }
+ tone(164+n*35,.065)
+}
+function hexaFlurry(f,m){
+ const elapsed=m.t-m.wind;
+ while(m.claws<4&&elapsed>=m.claws*m.clawGap){
+   const n=m.claws++,last=n===3;
+   const part={...m,hit:false,chain:last?m.chain:0,strong:last&&m.strong,
+     power:Math.round(m.power*(n+1)/4)-Math.round(m.power*n/4),quickClaw:!last};
+   const t=opponents(f).find(u=>u.slot===m.target);
+   if(!t||t.returnTime)continue;
+   strike(f,t,part);
+   if(f.move!==m)return;
+   if(!part.hit)continue;
+   m.contactX=(t.x-f.x)*f.face;m.contactY=t.y-f.y;
+   if(last)m.hit=true;
+   else{t.stun=m.clawGap+.035;t.vx=t.vy=0;t.hover=m.clawGap}
+ }
+}
 function signatureTick(f,m){
+ if(f.i===14)return hexaGrab(f,m);
  if(f.i===12)return ballTick(f,m);
  const elapsed=m.t-m.wind;
  const count=[2,3,5,1,2,3,4,10,2,5,4,9,6,5][f.i];
@@ -532,6 +578,8 @@ function update(f,t,dt){
  if(f.approach>0){let advance=Math.min(f.approach,dt*900);f.x+=f.face*advance;f.approach-=advance}
  if(m.ultimate){
    ultimateTick(f,m)
+ }else if(m.clawGap){
+   hexaFlurry(f,m)
  }else if(m.hookGap){
    const age=m.t-m.wind;
    if(!m.secondHook&&age>=m.hookGap){
@@ -584,7 +632,7 @@ function update(f,t,dt){
  if(f.stun&&Math.hypot(f.vx,f.vy)>340&&Math.floor(clock*60)%2===0){
    fx.push({smoke:true,x:f.x,y:f.y-40,vx:-f.vx*.07,vy:-42,t:.32,color:'#fff'})
  }
- if(f.i===4&&f.ground&&!f.dash&&!f.move&&Math.abs(f.vx)>92)f.stride=((f.stride||0)+Math.abs(f.vx)*dt/144)%1;
+ if((f.i===4||f.i===14)&&f.ground&&!f.dash&&!f.move&&Math.abs(f.vx)>92)f.stride=((f.stride||0)+Math.abs(f.vx)*dt/(f.i===14?104:144))%1;
  f.x+=f.vx*dt;f.y+=f.vy*dt;
  if(old>0&&old<68&&Math.abs(f.x)<arenaEdge())f.x=(Math.sign(f.x)||1)*(arenaEdge()+1);
  if(smart&&!f.dummy&&f.stun<=0&&f.y>0&&f.y<57&&Math.abs(f.x)>=arenaEdge()&&Math.abs(f.x)<arenaEdge()+20&&dir*f.x<0){f.x=Math.sign(f.x)*(arenaEdge()-13);f.y=0;f.vy=0}
@@ -718,6 +766,7 @@ function ultimateTick(f,m){
      Math.hypot(x-m.mark,y)<107,
      Math.hypot(x,y)<=r,
      Math.hypot(x,y)<=r,
+     Math.hypot(x,y)<=r,
      Math.hypot(x,y)<=r
    ][f.i];
    if(!inside)continue;
@@ -725,5 +774,5 @@ function ultimateTick(f,m){
    strike(f,t,{...m,confirmed:true,last,focus:f.i===10?focus:m.origin,
      gap:last?0:beats[n+1]-beats[n],power});
  }
- tone([365,148,124,69,840,215,533,86,110,285,92,330,66,188][f.i]+n*23,.13)
+ tone([365,148,124,69,840,215,533,86,110,285,92,330,66,188,201][f.i]+n*23,.13)
 }
