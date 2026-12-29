@@ -10,6 +10,7 @@ async function player(id){
  Object.defineProperty(win,'crypto',{value:crypto});
  Object.assign(win,{fetch:require('./account-api.cjs'),TextEncoder,TextDecoder,AbortSignal});
  const drawing=new Proxy({createLinearGradient:()=>({addColorStop(){}})},{get:(obj,k)=>obj[k]||(()=>{})});
+ win.HTMLMediaElement.prototype.play=async()=>{};win.HTMLMediaElement.prototype.pause=()=>{};
  win.HTMLCanvasElement.prototype.getContext=()=>drawing;
  win.Image=class{width=850;height=510;naturalWidth=850};
  win.requestAnimationFrame=fn=>setTimeout(()=>fn(win.performance.now()),16);
@@ -52,7 +53,25 @@ async function player(id){
  for(const x of [a,b])x.run('disconnect();goHome()');
  a.run("$('friends').click();desk.querySelector('input').value='ben'");
  await a.click('Add friend');
- b.run("$('friends').click()");await b.click('Accept @ava');await b.click('Invite @ava');
+ b.run("$('friends').click()");await b.click('Accept @ava');
+ await a.run("Object.assign(profile,{wins:9,played:12,kos:30});saveAccount()");
+ await b.wait("desk.querySelector('.friendPresence')?.textContent==='Online'");
+ b.run("desk.querySelector('.friendInfo').click()");
+ await b.wait("desk.querySelector('.friendDetails:not([hidden]) .careerStats')?.textContent.includes('75%')");
+ assert.equal(b.run("desk.querySelector('.careerStats').textContent"),"12Matches9Wins3Losses75%Win rate30KOs2.5KOs / match");
+ a.run("accountDesk()");
+ assert.equal(a.run("desk.querySelector('.careerStats').textContent"),b.run("desk.querySelector('.careerStats').textContent"));
+ a.run("window.dispatchEvent(new Event('pagehide'))");
+ await b.wait("desk.querySelector('.friendPresence').textContent.includes('Offline · Last seen today')");
+ a.run("window.dispatchEvent(new Event('pageshow'))");
+ await b.wait("desk.querySelector('.friendPresence').textContent==='Online'");
+ a.db.goOffline();
+ await b.wait("desk.querySelector('.friendPresence').textContent.includes('Offline · Last seen today')");
+ a.db.goOnline();
+ await b.wait("desk.querySelector('.friendPresence').textContent==='Online'");
+ a.run("cloudLobby('friends')");
+ console.log('Presence, last seen, reconnect and matching career totals passed');
+ await b.click('Invite @ava');
  await a.click('Join @ben');
  for(const x of [a,b]){
    await x.wait('connected&&clock>0&&units.length===4');

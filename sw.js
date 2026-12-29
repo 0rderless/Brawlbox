@@ -1,6 +1,6 @@
 // Keep the game available after a successful online load.
 const prefix='brawlbox-skyfall-'+self.registration.scope;
-const cacheName=prefix+'-v6.2-hawa';
+const cacheName=prefix+'-v6.3-social';
 const assets=['./','./index.html','./style.css','./app.webmanifest',
   './art/classic-more.webp','./art/ontro-more.webp','./art/wave.webp','./art/wave-more.webp','./art/charge.webp','./art/zuri.webp','./art/puncher.webp','./art/cobra.webp','./art/warden.webp','./art/hawa.webp',
   './src/data.js','./src/league.js','./src/online.js','./src/hub.js','./src/cloud.js','./src/update.js','./src/core.js','./src/controls.js','./src/art.js','./src/combat.js','./src/scene.js','./src/setup.js',
@@ -8,7 +8,7 @@ const assets=['./','./index.html','./style.css','./app.webmanifest',
   './art/sky.webp','./art/motion.webp','./art/heroes.webp',
   './art/icon-180.png','./art/icon-192.png','./art/icon-512.png'];
 self.addEventListener('install',event=>{
-  event.waitUntil(refresh('6.2-hawa').then(()=>self.skipWaiting()));
+  event.waitUntil(refresh('6.3-social').then(()=>self.skipWaiting()));
 });
 self.addEventListener('activate',event=>{
   event.waitUntil(caches.keys().then(keys=>Promise.all(
@@ -51,7 +51,7 @@ self.addEventListener('fetch',event=>{
   event.respondWith((async()=>{
     const cache=await caches.open(cacheName);
     // Pin this revision's scripts and sprites to the same installed release.
-    if(refreshed||['6.1','6.2-hawa'].includes(url.searchParams.get('v'))){
+    if(refreshed||['6.1','6.3-social'].includes(url.searchParams.get('v'))){
       const fresh=await cache.match(url.pathname);
       if(fresh)return fresh
     }

@@ -126,6 +126,22 @@ function chooseFormat(play=false){
 function closeDesk(){
  $('desk').hidden=true;$('home').hidden=false
 }
+function careerStats(parent,stats){
+ const {played,wins,kos}=stats||{};
+ if(![played,wins,kos].every(n=>Number.isSafeInteger(n)&&n>=0)||wins>played){
+   const hint=document.createElement('span');
+   hint.textContent='Stats appear after their next sign-in on the updated game.';
+   parent.append(hint);return
+ }
+ const grid=document.createElement('div');grid.className='careerStats wide';
+ for(const [label,value] of [['Matches',played],['Wins',wins],['Losses',played-wins],
+     ['Win rate',played?Math.round(wins/played*100)+'%':'—'],['KOs',kos],['KOs / match',played?(kos/played).toFixed(1):'—']]){
+   const cell=document.createElement('div'),number=document.createElement('b'),caption=document.createElement('span');
+   number.textContent=String(value);caption.textContent=label;
+   cell.append(number,caption);grid.append(cell)
+ }
+ parent.append(grid)
+}
 function accountDesk(){
  daily();$('home').hidden=true;$('desk').hidden=false;
  $('deskTitle').textContent='Profile';
@@ -135,8 +151,9 @@ function accountDesk(){
    const hint=document.createElement('span');hint.textContent=sub;btn.append(hint);
    if(fn)btn.onclick=fn;body.append(btn)
  }
- item(visibleProfile()+' • '+profile.coins+' coins',profile.wins+' wins / '+profile.played+' matches • '+profile.kos+' KOs');
+ item(visibleProfile()+' • '+profile.coins+' coins','Career stats');
  item(account?division(elo)+' · '+elo+' Elo':'Create account / Sign in',account?'Manage account':'Username and password',()=>lobby('account'));
+ careerStats(body,profile);
  item(roster[choice][0]+' • Mastery '+(1+Math.floor((profile.xp[choice]||0)/100)),(profile.xp[choice]||0)%100+' / 100 XP to next level');
  item('Daily • 40 coins each',['matches','KOs','wins'].map((s,i)=>Math.min(profile.today[i],[3,5,2][i])+'/'+[3,5,2][i]+' '+s).join(' · '));
  for(const [name,field,value,price] of [['Prism','skins',120,80],['Ember','skins',245,120],['Gold','trims','#ffcf33',65],['Aurora','trims','#39ffcc',90]]){

@@ -63,6 +63,7 @@ async function useAccount(data,token,display){
  profileName='@'+desired;
  if(!saved||profile.display!==desired){profile.display=desired;await saveAccount()}
  else publishSummary();
+ startPresence();
  roster.forEach((_,i)=>portrait(i));refreshHub()
 }
 function saveAccount(){
@@ -90,6 +91,7 @@ async function restoreSession(){
  }
 }
 async function endSession(){
+ stopPresence();
  const token=sessionToken;
  localStorage.removeItem(tokenKey);sessionToken='';profileKey=null;
  await saveChain;
@@ -190,9 +192,62 @@ function cloudLobby(kind){
    optionCloud('Host · '+maps[map].name,()=>hostCloud('online'))
  }else social(kind)
 }
-// Cosmetic summaries only. Never load another player's private save for a friend card.
+// This lives for the signed-in session, independently of lobby and match listeners.
+let stopPresence=()=>{};
+function startPresence(){
+ stopPresence();
+ const node=ref('inbox/'+me+'/-presence');
+ const connection=cloudRoot.root.child('.info/connected');
+ const stamp={'.sv':'timestamp'};
+ let active=true,connectedNow=false,current=null;
+ function leave(){
+   const entry=current;current=null;
+   if(!entry)return;
+   // Only remove this tab. Another phone may still be playing.
+   if(connectedNow)node.update(entry.offline).then(()=>{
+     if(!current)entry.disconnect.cancel().catch(()=>{})
+   }).catch(()=>{})
+ }
+ function sync(){
+   if(!active||!connectedNow||document.hidden){leave();return}
+   if(current)return;
+   const path='sessions/'+node.push().key;
+   const entry=current={offline:{[path]:null,seen:stamp},disconnect:node.onDisconnect()};
+   // Register cleanup before publishing, including after every reconnect.
+   entry.disconnect.update(entry.offline).then(()=>{
+     if(current===entry)return node.child(path).set(true)
+   }).catch(()=>{if(current===entry)current=null})
+ }
+ function change(s){connectedNow=s.val()===true;sync()}
+ connection.on('value',change);
+ document.addEventListener('visibilitychange',sync);
+ window.addEventListener('pagehide',leave);
+ window.addEventListener('pageshow',sync);
+ stopPresence=()=>{
+   active=false;connection.off('value',change);
+   document.removeEventListener('visibilitychange',sync);
+   window.removeEventListener('pagehide',leave);
+   window.removeEventListener('pageshow',sync);
+   leave()
+ }
+}
+function onlineNow(state){
+ return Object.values(state?.sessions||{}).some(value=>value===true)
+}
+function presenceText(state){
+ if(state===undefined)return 'Checking status…';
+ if(onlineNow(state))return 'Online';
+ const time=state?.seen;
+ if(!Number.isSafeInteger(time)||time<=0||time>8640000000000000)return 'Offline · Last seen unknown';
+ const date=new Date(time);
+ const today=date.toDateString()===new Date().toDateString();
+ return 'Offline · Last seen '+(today?'today':date.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}))+
+   ' at '+date.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})
+}
+// Public summary totals only. Never load another player's private save for a friend card.
 function friendSummary(){
  return {display:playerCase(me,profile.display),rating:elo,fighter:choice,
+   stats:{played:profile.played,wins:profile.wins,kos:profile.kos},
    mastery:1+Math.floor((profile.xp[choice]||0)/100)}
 }
 function publishSummary(){
@@ -209,7 +264,7 @@ function social(kind){
    input.value='';status.textContent='Request sent to @'+playerCase(id)
  });
  input.onkeydown=e=>{if(e.key==='Enter')send.click()};
- const status=noteCloud(kind==='coop'?'Choose a friend to face two Legend bots.':'Add by username or invite a friend to Co-op.');
+ const status=noteCloud(kind==='coop'?'Choose a friend to face two Legend bots.':'Tap a friend to see their stats or invite them to Co-op.');
  const list=document.createElement('div');
  list.className='wide friendsList';desk.append(list);
  const links=new Map(),expanded=new Set();
@@ -237,7 +292,8 @@ function social(kind){
    }
    element(list,'h3','Friends · '+friends.length);
    if(loaded&&!rows.length)element(list,'p','No friends yet. Enter a username above to send a request.');
-   for(const {id,card} of friends){
+   friends.sort((a,b)=>Number(onlineNow(b.presence))-Number(onlineNow(a.presence)));
+   for(const {id,card,presence} of friends){
      const name=playerCase(id,card?.display);
      const row=element(list,'article','','friendCard');
      const info=element(row,'button','','friendInfo');
@@ -255,6 +311,8 @@ function social(kind){
      const tier=rated?division(card.rating):'';
      row.style.setProperty('--medal',({Diamond:'#65f5ff',Platinum:'#a5bfff',Gold:'#ffdb68',Silver:'#d5e8ff',Bronze:'#efac83'})[tier]||'#95acc7');
      element(identity,'span',rated?tier+' · '+card.rating+' Elo':'Rank unavailable','friendRank');
+     element(identity,'span',presenceText(presence),'friendPresence'+(onlineNow(presence)?' isOnline':''));
+     info.setAttribute('aria-label','View stats for @'+name+' · '+presenceText(presence));
      const invite=invites[id],canJoin=typeof invite==='string'&&/^[A-F0-9]{12}$/.test(invite);
      const button=actionButton(row,(canJoin?'Join @':'Invite @')+name+' · Co-op',async()=>{
        if(!canJoin)return hostCloud('coop',id);
@@ -268,6 +326,7 @@ function social(kind){
        const next=[1000,1200,1400,1600].find(v=>v>card.rating);
        element(details,'span',next?(next-card.rating)+' Elo to '+division(next):'Highest division');
      }
+     careerStats(details,card?.stats);
      actionButton(details,'Remove @'+name,async()=>{
        if(confirm('Remove @'+name+' from friends?'))await cloudRoot.update({['inbox/'+me+'/'+id]:null,['inbox/'+id+'/'+me]:null,['invites/'+me+'/'+id]:null,['invites/'+id+'/'+me]:null})
      });
@@ -290,7 +349,8 @@ function social(kind){
    for(const id of names)if(!links.has(id)){
      const row={id,stop:[]};links.set(id,row);
      watch(row,'inbox/'+id+'/'+me,'mutual',s=>s.exists());
-     watch(row,'inbox/'+id+'/-card','card',s=>s.val())
+     watch(row,'inbox/'+id+'/-card','card',s=>s.val());
+     watch(row,'inbox/'+id+'/-presence','presence',s=>s.val())
    }
    redraw()
  });

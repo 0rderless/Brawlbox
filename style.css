@@ -320,3 +320,12 @@ canvas#game,section,#panel{width:var(--screen-width,100%);height:var(--screen-he
 }
 @media(orientation:landscape){#home #cards{grid-template-columns:repeat(7,minmax(0,1fr));width:min(92vw,121vh,1100px)}}
 @media(orientation:portrait){#home #cards{grid-template-columns:repeat(4,minmax(0,1fr));width:min(92vw,46vh)}}
+#deskBody .friendPresence{font-size:12px;color:#bfd1e3;line-height:1.35}
+.friendPresence:before{content:'';display:inline-block;background:currentColor;border-radius:50%;width:7px;height:7px;margin-right:5px;vertical-align:1px}
+#deskBody .friendPresence.isOnline{color:#72f6be}
+#deskBody .careerStats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));flex-basis:100%;gap:5px;background:none;padding:0;border:0}
+.careerStats div{background:#091c37;border-radius:9px;text-align:center;padding:9px 2px;overflow-wrap:anywhere}
+.careerStats b{font-size:18px;color:white;font-variant-numeric:tabular-nums}
+.careerStats div:nth-child(2) b{color:#72f6be}
+#deskBody .careerStats span{font-size:11px;line-height:1.25;color:#b7cde8}
+@media(max-width:690px){#deskBody .careerStats{grid-template-columns:repeat(3,minmax(0,1fr))}}
